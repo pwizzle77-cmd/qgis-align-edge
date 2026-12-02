@@ -731,7 +731,7 @@ class TopologyGraph(object):
         return out
 
     # ------------------------------------------------------------- planning
-    def plan_align(self, src_id, tgt_id):
+    def plan_align(self, src_id, tgt_id, preferred_target_owners=()):
         src = self.edges[src_id]
         tgt = self.edges[tgt_id]
         plan = AlignPlan(src, tgt)
@@ -742,7 +742,7 @@ class TopologyGraph(object):
 
         tpids = list(tgt.pids) if tgt.start == src.start else list(reversed(tgt.pids))
         needed = set(tpids)
-        for key in sorted(tgt.owners, key=repr):
+        for key in sorted(tgt.owners, key=lambda k: (k not in preferred_target_owners, repr(k))):
             part = self.parts[key]
             line = part.coords + part.coords[:1] if part.closed else part.coords
             for pid, index in part.entries:

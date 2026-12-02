@@ -1,145 +1,184 @@
 # -*- coding: utf-8 -*-
-"""Find and fix every "sliver": an edge whose only difference from the
-matching edge of a chosen base layer is being digitized a hair apart,
-within tolerance.
+"""Scan and apply reviewed edge alignments against a fixed reference layer."""
 
-Reuses the graph's own target-finding and the single-click align's own
-planning and writing code, so a batch fix is held to exactly the same
-safety checks (unsafe moves, curved targets, multiply-traversed features)
-as aligning one edge by hand - this just finds and confirms many at once.
-"""
+from dataclasses import dataclass
+from math import dist
 
 from .edge_writer import AlignFailed, apply_changes, build_changes
 from .graph_builder import FeatureCache, build_from_snapshot
 
-STALE = "changed since the topology was built"
+
+@dataclass(frozen=True)
+class EdgeKey:
+    owners: frozenset
+    path: tuple
 
 
-class SliverCandidate(object):
-    __slots__ = ("src", "tgt", "shift", "plan", "key", "label")
-
-    def __init__(self, src, tgt, shift, plan, key, label):
-        self.src = src
-        self.tgt = tgt
-        self.shift = shift
-        self.plan = plan
-        self.key = key          # stable (layer id, fid, part, ring) - same across a rebuild
-        self.label = label      # for display only; may vary slightly across rebuilds
+@dataclass(frozen=True)
+class Target:
+    edge: EdgeKey
+    path: tuple
+    label: str
+    shift: float
+    gap: tuple
 
 
-def build_graph(canvas, settings, tolerance):
-    """A fresh topology graph and context for the current view, read now -
-    not the interactive tool's own (which rebuilds on its own schedule, in
-    slices, so it may be mid-rebuild or behind the last edit). Returns
-    ``(graph, ctx, reason)``; ``graph`` is None with a reason why not."""
-    cache = FeatureCache(canvas, settings, lambda reason: None)
-    if not cache.sync_layers():
-        return None, None, "No visible line or polygon layer is being edited."
-    try:
-        cache.read()
-        graph, ctx = build_from_snapshot(cache.snapshot(tolerance))
-        return graph, ctx, None
-    except Exception as ex:
-        return None, None, "Could not read the topology: {}".format(ex)
+@dataclass
+class Candidate:
+    source: EdgeKey
+    label: str
+    targets: list
 
 
-def _label(ctx, key):
-    if ctx is not None:
-        try:
-            return "{} #{}".format(ctx.label(key[:2]), key[1])
-        except Exception:
-            pass
-    return "{}#{}".format(key[0], key[1])
+def _build_graph(cache, base_id):
+    cache.sync_layers()
+    if base_id not in cache.layers:
+        raise AlignFailed("The reference layer is no longer visible or participating.")
+    cache.read()
+    snapshot = cache.snapshot(cache.settings.cluster_tolerance(cache.canvas))
+    snapshot.parts = [(key, coords, closed, locked or key[0] == base_id)
+                      for key, coords, closed, locked in snapshot.parts]
+    return build_from_snapshot(snapshot)
 
 
-def find_candidates(graph, ctx, base_layer_ids, tolerance, nearby_factor):
-    """Edges not on a base layer with a valid, in-tolerance alignment to a
-    base-layer edge sharing both of their end nodes (the same candidates
-    ``targets()`` offers for a single hover, restricted to the base layer
-    and ranked the same way: smallest shift first).
+def _edge_key(graph, edge, owners):
+    path = tuple(graph.edge_coords(edge.id))
+    return EdgeKey(frozenset(owners), min(path, path[::-1]))
 
-    Returns ``(candidates, skipped)``. ``skipped`` lists edges that are
-    close enough (within ``tolerance``) but that ``plan_align`` itself
-    refuses (a curved or multiply-traversed feature, for example) - not
-    silently dropped. Each as ``(key, label, reason)``.
-    """
+
+def _edge_label(ctx, key):
+    features = sorted({owner[:2] for owner in key.owners})
+    return ", ".join("{} {}".format(ctx.layers[lid].name(), ctx.label((lid, fid)))
+                     for lid, fid in features)
+
+
+def _in_view(path, extent):
+    xmin, ymin = extent.xMinimum(), extent.yMinimum()
+    xmax, ymax = extent.xMaximum(), extent.yMaximum()
+    return all(xmin <= x <= xmax and ymin <= y <= ymax for x, y in path)
+
+
+def _plan(graph, src, tgt, owners, max_shift):
+    plan = graph.plan_align(src, tgt, preferred_target_owners=owners)
+    if not plan.ok:
+        raise AlignFailed(plan.error)
+    # The graph measures against clustered points. Also check original
+    # endpoints and joined vertices that the writer will move.
+    shift = plan.max_shift
+    for key in plan.src.owners:
+        part = graph.parts[key]
+        for pid, index in part.entries:
+            if index is not None and pid in (plan.src.start, plan.src.end):
+                xy = plan.target_vertices[pid][2]
+                shift = max(shift, *(dist(part.coords[i], xy) for i in part.originals(index)))
+    for (key, index), pid in plan.moved.items():
+        shift = max(shift, dist(graph.parts[key].coords[index], plan.target_vertices[pid][2]))
+    if shift > max_shift:
+        raise AlignFailed("The move exceeds the maximum shift.")
+    return plan, shift
+
+
+def _target_path(plan):
+    path = tuple(plan.target_vertices[pid][2] for pid in plan.tgt.pids)
+    return min(path, path[::-1])
+
+
+def find_candidates(graph, ctx, base_id, max_shift, nearby_factor, extent):
+    """Group valid reference-layer targets by source edge."""
     candidates, skipped = [], []
-    for eid, edge in enumerate(graph.edges):
-        if edge.is_loop:
+    for edge in graph.edges:
+        if edge.is_loop or any(graph.parts[key].locked for key in edge.owners):
             continue
-        if any(key[0] in base_layer_ids for key in edge.owners):
-            continue  # already part of the base layer
-        best = None
-        for tgt, shift in graph.targets(eid, nearby_factor):
-            if shift > tolerance:
-                continue
-            if not any(key[0] in base_layer_ids for key in graph.edges[tgt].owners):
-                continue
-            if best is None or shift < best[1]:
-                best = (tgt, shift)
-        if best is None:
+        source = _edge_key(graph, edge, edge.owners)
+        if not _in_view(source.path, extent):
             continue
-        tgt, shift = best
-        plan = graph.plan_align(eid, tgt)
-        key = next(iter(edge.owners))
-        label = _label(ctx, key)
-        if plan.ok:
-            candidates.append(SliverCandidate(eid, tgt, shift, plan, key, label))
-        else:
-            skipped.append((key, label, plan.error))
+        options, reasons = [], []
+        for tgt, shift in graph.targets(edge.id, nearby_factor):
+            if shift > max_shift:
+                continue
+            target = graph.edges[tgt]
+            owners = {key for key in target.owners if key[0] == base_id}
+            if not owners:
+                continue
+            try:
+                plan, actual_shift = _plan(graph, edge.id, tgt, owners, max_shift)
+                path = _target_path(plan)
+                if not _in_view(path, extent):
+                    continue
+                build_changes(plan, graph, ctx)
+            except AlignFailed as ex:
+                reasons.append(str(ex))
+                continue
+            key = _edge_key(graph, target, owners)
+            options.append(Target(key, path, _edge_label(ctx, key),
+                                  actual_shift, tuple(plan.gap_ring)))
+        if options or reasons:
+            label = _edge_label(ctx, source)
+            if options:
+                candidates.append(Candidate(source, label, sorted(options, key=lambda t: t.shift)))
+            else:
+                skipped.append((label, "; ".join(dict.fromkeys(reasons))))
     return candidates, skipped
 
 
-def run_batch(canvas, settings, base_layer_ids, tolerance, nearby_factor, max_passes=200, on_pass=None):
-    """Keep scanning and aligning against fresh data until nothing more can
-    be done.
+def scan(canvas, settings, base_id, max_shift):
+    cache = FeatureCache(canvas, settings, lambda reason: None)
+    try:
+        graph, ctx = _build_graph(cache, base_id)
+        return find_candidates(graph, ctx, base_id, max_shift, settings.get("max_shift_ratio"),
+                               canvas.extent())
+    finally:
+        cache.clear()
 
-    Aligning one edge can move a corner another candidate in the same pass
-    also needs - ``build_changes`` catches that (the topology was built
-    before the earlier fix) and this re-scans from freshly read data
-    instead of giving up on everything after the first fix, which is what
-    reusing one pass's plans for the whole batch would do. A candidate that
-    fails for any other reason is tracked by its stable feature key (not
-    its display label, which could vary) and is not retried.
 
-    Returns ``(done, failed)``: ``done`` as a list of labels, ``failed`` as
-    ``(label, reason)``. ``on_pass(pass_no, found, done_so_far)`` is called
-    before each pass, for progress feedback.
-    """
-    done, failed = [], []
-    given_up = set()
-    for pass_no in range(1, max_passes + 1):
-        graph, ctx, reason = build_graph(canvas, settings, tolerance)
-        if graph is None:
-            failed.append(("(scan)", reason))
-            return done, failed
-        candidates, skipped = find_candidates(graph, ctx, base_layer_ids, tolerance, nearby_factor)
-        candidates = [c for c in candidates if c.key not in given_up]
-        if on_pass is not None:
-            on_pass(pass_no, len(candidates), len(done))
-        if not candidates:
-            failed.extend((label, msg) for key, label, msg in skipped if key not in given_up)
-            return done, failed
-        restart = False
-        for cand in candidates:
+def _edge_indexes(graph, base_id):
+    sources, targets = {}, {}
+    for edge in graph.edges:
+        owners = {key for key in edge.owners if key[0] == base_id}
+        if owners:
+            targets[_edge_key(graph, edge, owners)] = edge.id
+        elif not edge.is_loop:
+            sources[_edge_key(graph, edge, edge.owners)] = edge.id
+    return sources, targets
+
+
+def run_batch(canvas, settings, base_id, max_shift, reviewed, on_progress=None):
+    """Apply only reviewed pairs. Rebuild after each write and revalidate the pair."""
+    cache = FeatureCache(canvas, settings, lambda reason: None)
+    done, skipped = [], []
+    graph = None
+    try:
+        for candidate, target in reviewed:
+            label = "{} → {}".format(candidate.label, target.label)
+            if on_progress is not None:
+                on_progress(len(done) + len(skipped), len(reviewed))
+            if graph is None:
+                graph, ctx = _build_graph(cache, base_id)
+                sources, targets = _edge_indexes(graph, base_id)
+            src, tgt = sources.get(candidate.source), targets.get(target.edge)
+            extent = canvas.extent()
+            if (src is None or tgt is None or not _in_view(candidate.source.path, extent)
+                    or not _in_view(target.path, extent)):
+                skipped.append((label, "The reviewed edges are no longer available in the view. "
+                                       "Scan again to review."))
+                continue
+            if not any(eid == tgt for eid, _ in graph.targets(src, settings.get("max_shift_ratio"))):
+                skipped.append((label, "The reviewed target is no longer available."))
+                continue
             try:
-                changes = build_changes(cand.plan, graph, ctx)
+                plan, _ = _plan(graph, src, tgt, target.edge.owners, max_shift)
+                if _target_path(plan) != target.path:
+                    raise AlignFailed("The reference geometry changed. Scan again to review.")
+                changes = build_changes(plan, graph, ctx)
+                # A failed write can also invalidate the snapshot.
+                graph = None
                 apply_changes(changes, ctx)
-                done.append(cand.label)
             except AlignFailed as ex:
-                msg = str(ex)
-                if STALE in msg:
-                    restart = True
-                    break
-                failed.append((cand.label, msg))
-                given_up.add(cand.key)
-            except Exception as ex:
-                msg = "unexpected error: {}".format(ex)
-                failed.append((cand.label, msg))
-                given_up.add(cand.key)
-        if restart:
-            continue
-        failed.extend((label, msg) for key, label, msg in skipped if key not in given_up)
-        return done, failed
-    failed.append(("(unfinished)", "Stopped after {} passes; run it again to continue.".format(max_passes)))
-    return done, failed
+                skipped.append((label, str(ex)))
+            else:
+                done.append(label)
+    except Exception as ex:
+        skipped.append(("Batch stopped", str(ex)))
+    finally:
+        cache.clear()
+    return done, skipped

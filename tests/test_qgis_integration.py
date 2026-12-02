@@ -76,7 +76,9 @@ class QgisIntegrationTests(unittest.TestCase):
                 declaration = declarations['mActionAlignEdge']
                 self.assertEqual((declaration['tab'], declaration['group'], declaration['modify_group']),
                                  ('Edit', 'Tools', 'Alignment'))
-                self.assertEqual(declaration['menu_actions'], ['mActionAlignEdgeSettings'])
+                self.assertEqual(declaration['menu_actions'],
+                                 ['mActionAlignEdgeSlivers', 'mActionAlignEdgeSettings'])
+                self.assertEqual(controller.sliver_action.text(), 'Batch Align Edges…')
                 self.assertIs(win.findChild(type(controller.action), 'mActionAlignEdge'), controller.action)
                 controller.unload()
                 self.assertEqual(win.property('keystone/tool_placements'), {'otherTool': {'tab': 'Map'}})
@@ -142,63 +144,128 @@ class QgisIntegrationTests(unittest.TestCase):
         source.undoStack().undo()
         self.assertEqual(self.geometry(source).asWkt(), 'LineString (0 0, 5 1, 10 0)')
 
-    def test_align_all_slivers_fixes_an_edge_within_tolerance_of_the_base_layer(self):
-        # A bend partway along, far enough apart not to cluster with the graph's own 0.01
-        # tolerance, keeps the two sides topologically distinct edges between the same
-        # (clustered) end nodes: a straight 2-point sliver with no bend has nothing left to
-        # distinguish it from its target once the ends cluster, and the graph merges the two
-        # into one shared edge outright - there would be nothing left for this to find.
-        from align_edge.sliver_align import find_candidates
-        from align_edge.edge_writer import apply_changes, build_changes
+    def test_batch_align_finds_a_shift_larger_than_the_cluster_tolerance(self):
+        from align_edge.sliver_align import run_batch, scan
         base = self.layer('base', 'LINESTRING(0 0,5 1,10 0)', editable=False)
         self.settings.references.add(base.id())
-        edit = self.layer('edit', 'LINESTRING(0.005 0,5 1.05,10.005 0)')
-        graph, ctx = self.graph()
-        candidates, skipped = find_candidates(graph, ctx, {base.id()}, tolerance=0.1, nearby_factor=2.0)
-        self.assertEqual(len(candidates), 1)
-        self.assertEqual(skipped, [])
-        apply_changes(build_changes(candidates[0].plan, graph, ctx), ctx)
-        self.assertEqual(self.geometry(edit).asWkb(), self.geometry(base).asWkb())
-
-    def test_align_all_slivers_leaves_out_a_gap_wider_than_its_own_tolerance(self):
-        from align_edge.sliver_align import find_candidates
-        base = self.layer('base', 'LINESTRING(0 0,5 1,10 0)', editable=False)
-        self.settings.references.add(base.id())
-        edit = self.layer('edit', 'LINESTRING(0.005 0,5 1.05,10.005 0)')
-        graph, ctx = self.graph()
-        candidates, skipped = find_candidates(graph, ctx, {base.id()}, tolerance=0.01, nearby_factor=2.0)
-        self.assertEqual(candidates, [])  # the bend is 0.05 apart - over the stricter 0.01 limit here
-        self.assertEqual(skipped, [])
-        self.assertEqual(self.geometry(edit).asWkt(), 'LineString (0.005 0, 5 1.05, 10.005 0)')
-
-    def test_align_all_slivers_never_moves_the_base_layer_itself(self):
-        from align_edge.sliver_align import find_candidates
-        base = self.layer('base', 'LINESTRING(0 0,5 1,10 0)', editable=False)
-        self.settings.references.add(base.id())
-        edit = self.layer('edit', 'LINESTRING(0.005 0,5 1.05,10.005 0)')
-        graph, ctx = self.graph()
-        candidates, _skipped = find_candidates(graph, ctx, {base.id()}, tolerance=0.1, nearby_factor=2.0)
-        self.assertEqual(len(candidates), 1)
-        moved_owner_layers = {key[0] for key in graph.edges[candidates[0].src].owners}
-        self.assertEqual(moved_owner_layers, {edit.id()})
-        self.assertNotIn(base.id(), moved_owner_layers)
-
-    def test_run_batch_fixes_a_second_sliver_after_the_first_changes_the_same_feature(self):
-        # Both slivers are two parts of ONE 'edit' feature. Fixing the first rewrites the
-        # whole feature's geometry (both parts), which is exactly what used to make every
-        # later fix fail: a plan built before the edit, re-used after it, looks at a feature
-        # whose cached version has since moved on. run_batch re-scans fresh instead of
-        # reusing stale plans, so the second part still gets fixed in the same run.
-        from align_edge.sliver_align import run_batch
-        base = self.layer('base', 'MULTILINESTRING((0 0,5 1,10 0),(100 0,105 1,110 0))', editable=False)
-        self.settings.references.add(base.id())
-        edit = self.layer(
-            'edit', 'MULTILINESTRING((0.005 0,5 1.05,10.005 0),(100.005 0,105 1.05,110.005 0))')
+        edit = self.layer('edit', 'LINESTRING(0.005 0,5 1.5,10.005 0)')
         self.canvas.setLayers(self.layers)
-        done, failed = run_batch(self.canvas, self.settings, {base.id()}, tolerance=0.1, nearby_factor=2.0)
+        candidates, skipped = scan(self.canvas, self.settings, base.id(), max_shift=0.6)
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(skipped, [])
+        candidate = candidates[0]
+        self.assertEqual(len(candidate.targets), 1)
+        self.assertGreater(candidate.targets[0].shift, 0.4)
+        reviewed = [(candidate, candidate.targets[0])]
+        done, skipped = run_batch(self.canvas, self.settings, base.id(), 0.6, reviewed)
+        self.assertEqual(skipped, [])
+        self.assertEqual(len(done), 1)
+        self.assertEqual(self.geometry(edit).asWkb(), self.geometry(base).asWkb())
+        self.assertEqual(edit.undoStack().count(), 1)
+
+    def test_batch_align_ignores_edges_above_the_maximum_shift(self):
+        from align_edge.sliver_align import scan
+        base = self.layer('base', 'LINESTRING(0 0,5 1,10 0)', editable=False)
+        self.settings.references.add(base.id())
+        edit = self.layer('edit', 'LINESTRING(0.005 0,5 1.05,10.005 0)')
+        self.canvas.setLayers(self.layers)
+        before = self.geometry(edit).asWkb()
+        candidates, skipped = scan(self.canvas, self.settings, base.id(), max_shift=0.01)
+        self.assertEqual(candidates, [])
+        self.assertEqual(skipped, [])
+        self.assertEqual(self.geometry(edit).asWkb(), before)
+
+    def test_batch_align_keeps_an_editable_reference_fixed(self):
+        from align_edge.sliver_align import run_batch, scan
+        base = self.layer('base', 'LINESTRING(0 0,5 1,10 0)')
+        edit = self.layer('edit', 'LINESTRING(0.005 0,5 1.05,10.005 0)')
+        self.canvas.setLayers(self.layers)
+        candidates, _skipped = scan(self.canvas, self.settings, base.id(), max_shift=0.1)
+        self.assertEqual(len(candidates), 1)
+        candidate = candidates[0]
+        self.assertEqual({key[0] for key in candidate.source.owners}, {edit.id()})
+        before = self.geometry(base).asWkb()
+        done, skipped = run_batch(self.canvas, self.settings, base.id(), 0.1,
+                                  [(candidate, candidate.targets[0])])
+        self.assertEqual(skipped, [])
+        self.assertEqual(len(done), 1)
+        self.assertEqual(self.geometry(base).asWkb(), before)
+        self.assertEqual(base.undoStack().count(), 0)
+
+    def test_batch_scan_excludes_edges_partly_outside_the_view(self):
+        from align_edge.sliver_align import scan
+        right = self.canvas.extent().xMaximum()
+        base = self.layer('base', f'LINESTRING({right - 5} 0,{right} 1,{right + 1} 0)')
+        self.layer('edit', f'LINESTRING({right - 5} 0,{right} 1.05,{right + 1} 0)')
+        self.canvas.setLayers(self.layers)
+        candidates, skipped = scan(self.canvas, self.settings, base.id(), max_shift=0.1)
+        self.assertEqual((candidates, skipped), ([], []))
+
+    def test_run_batch_replans_the_second_edge_on_the_same_feature(self):
+        from align_edge.sliver_align import run_batch, scan
+        self.canvas.setExtent(QgsRectangle(-20, -20, 120, 40))
+        base = self.layer('base', 'MULTILINESTRING((0 0,5 1,10 0),(100 0,105 1,110 0))',
+                          'MultiLineString', editable=False)
+        self.settings.references.add(base.id())
+        edit = self.layer('edit',
+                          'MULTILINESTRING((0.005 0,5 1.05,10.005 0),(100.005 0,105 1.05,110.005 0))',
+                          'MultiLineString')
+        self.canvas.setLayers(self.layers)
+        candidates, skipped = scan(self.canvas, self.settings, base.id(), max_shift=0.1)
+        self.assertEqual(skipped, [])
+        self.assertEqual(len(candidates), 2)
+        reviewed = [(candidate, candidate.targets[0]) for candidate in candidates]
+        done, failed = run_batch(self.canvas, self.settings, base.id(), 0.1, reviewed)
         self.assertEqual(failed, [])
         self.assertEqual(len(done), 2)
         self.assertEqual(self.geometry(edit).asWkb(), self.geometry(base).asWkb())
+
+    def test_batch_dialog_requires_a_choice_and_applies_the_selected_target(self):
+        from qgis.PyQt.QtWidgets import QMainWindow
+        from align_edge.sliver_dialog import BatchAlignDialog
+        base = self.layer('base', 'MULTILINESTRING((0 0,5 0.9,10 0),(0 0,5 1.12,10 0))',
+                          'MultiLineString', editable=False)
+        self.settings.references.add(base.id())
+        edit = self.layer('edit', 'LINESTRING(0 0,5 1,10 0)')
+        self.canvas.setLayers(self.layers)
+        window = QMainWindow()
+        iface = SimpleNamespace(mainWindow=lambda: window, mapCanvas=lambda: self.canvas)
+        dialog = BatchAlignDialog(iface, self.settings)
+        try:
+            dialog.max_shift.setValue(0.2)
+            dialog.scan_btn.click()
+            self.assertEqual(dialog.table.rowCount(), 1)
+            targets = dialog.table.cellWidget(0, 1)
+            self.assertEqual(targets.count(), 4)
+            self.assertFalse(dialog.apply_btn.isEnabled())
+            targets.setCurrentIndex(2)
+            self.assertTrue(dialog.apply_btn.isEnabled())
+            self.assertTrue(dialog.overlay.tgt_band.isVisible())
+            targets.setCurrentIndex(3)
+            self.assertFalse(dialog.apply_btn.isEnabled())
+            targets.setCurrentIndex(2)
+            dialog.apply_btn.click()
+            expected = QgsGeometry.fromWkt('LINESTRING(0 0,5 1.12,10 0)')
+            self.assertEqual(self.geometry(edit).asWkb(), expected.asWkb())
+        finally:
+            dialog.reject()
+            window.deleteLater()
+
+    def test_batch_does_not_substitute_a_target_that_changed_since_preview(self):
+        from align_edge.sliver_align import run_batch, scan
+        base = self.layer('base', 'LINESTRING(0 0,5 1,10 0)')
+        edit = self.layer('edit', 'LINESTRING(0 0,5 1.05,10 0)')
+        self.canvas.setLayers(self.layers)
+        candidates, _ = scan(self.canvas, self.settings, base.id(), max_shift=0.2)
+        candidate = candidates[0]
+        before = self.geometry(edit).asWkb()
+        fid = next(base.getFeatures()).id()
+        self.assertTrue(base.changeGeometry(fid, QgsGeometry.fromWkt('LINESTRING(0 0,5 0.99,10 0)')))
+        done, skipped = run_batch(self.canvas, self.settings, base.id(), 0.2,
+                                  [(candidate, candidate.targets[0])])
+        self.assertEqual(done, [])
+        self.assertIn('Scan again', skipped[0][1])
+        self.assertEqual(self.geometry(edit).asWkb(), before)
 
     def edge(self, graph, layer):
         return next(e.id for e in graph.edges if any(k[0] == layer.id() for k in e.owners))

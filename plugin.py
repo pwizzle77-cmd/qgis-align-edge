@@ -42,11 +42,10 @@ class AlignEdgePlugin(object):
             "highlighted) to turn it off.")
         self.action.triggered.connect(self.activate_tool)
 
-        self.sliver_action = QAction(QIcon(), "Align All Slivers…", mw)
+        self.sliver_action = QAction(QIcon(), "Batch Align Edges…", mw)
         self.sliver_action.setObjectName("mActionAlignEdgeSlivers")
         self.sliver_action.setToolTip(
-            "Align every edge within tolerance of a base layer you choose, all at once, "
-            "with a preview before anything is written.")
+            "Preview and align edges in the current view against a fixed reference layer.")
         self.sliver_action.triggered.connect(self.show_sliver_dialog)
 
         self.settings_action = QAction(QIcon(), "Align Edge Settings…", mw)
@@ -160,9 +159,10 @@ class AlignEdgePlugin(object):
             self.update_enabled()
 
     def show_sliver_dialog(self):
-        from .sliver_dialog import SliverAlignDialog
-        dlg = SliverAlignDialog(self.iface, self.settings, self.iface.mainWindow())
+        from .sliver_dialog import BatchAlignDialog
+        dlg = BatchAlignDialog(self.iface, self.settings, self.iface.mainWindow())
         dlg.exec()
+        dlg.deleteLater()
 
     # ------------------------------------------------------------ enabled state
     def _watch(self, *args):
