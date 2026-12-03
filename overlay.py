@@ -8,11 +8,11 @@ from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import QLabel
 
 from . import diag
-from .compat import GEOM_LINE, GEOM_POINT, GEOM_POLYGON, ev
+from .compat import GEOM_LINE, GEOM_POINT, GEOM_POLYGON, rubber_band_icon
 from .settings import DISPLAY_ALL
 
-ICON_CIRCLE = ev(QgsRubberBand, "IconType", "ICON_CIRCLE")
-ICON_FULL_BOX = ev(QgsRubberBand, "IconType", "ICON_FULL_BOX")
+ICON_CIRCLE = rubber_band_icon("ICON_CIRCLE", "Circle")
+ICON_FULL_BOX = rubber_band_icon("ICON_FULL_BOX", "BoxFilled")
 
 
 def _pts(coords):

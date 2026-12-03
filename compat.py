@@ -12,6 +12,20 @@ def ev(owner, scoped, member):
     return getattr(owner, member)
 
 
+def rubber_band_icon(legacy, modern):
+    """Marker icon for a rubber band.
+
+    QGIS 4.2 and earlier: QgsRubberBand.IconType.ICON_*.
+    QGIS 4.4: Qgis.RubberBandIconType, with the ICON_ prefix dropped
+    (ICON_FULL_BOX is BoxFilled).
+    """
+    from qgis.gui import QgsRubberBand
+    try:
+        return ev(QgsRubberBand, "IconType", legacy)
+    except AttributeError:
+        return getattr(Qgis.RubberBandIconType, modern)
+
+
 try:
     GEOM_POINT = Qgis.GeometryType.Point
     GEOM_LINE = Qgis.GeometryType.Line
