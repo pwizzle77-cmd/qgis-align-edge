@@ -39,6 +39,8 @@ from qgis.PyQt.QtCore import QEvent, QObject, Qt, QTimer
 from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication
 
+from .i18n import present, tr
+
 from . import diag
 from .compat import MSG_WARNING
 from .edge_writer import AlignFailed, apply_changes, build_changes
@@ -673,7 +675,9 @@ class AlignEdgeTool(QgsMapTool):
 
     def _busy_tip(self, pix, text):
         if self.overlay is not None and self.settings.get("show_tooltip"):
-            self.overlay.tip.show_at("<b>Align Edge</b><br><i>{}</i>".format(text), pix)
+            self.overlay.tip.show_at(
+                "<b>{}</b><br><i>{}</i>".format(
+                    html.escape(tr("Align Edge")), html.escape(present(text))), pix)
 
     def _update_hover(self):
         if self.overlay is None or self._last is None:
@@ -681,14 +685,15 @@ class AlignEdgeTool(QgsMapTool):
         mp, pix = self._last
         if self._stale:
             self.overlay.clear_hover()
-            self._busy_tip(pix, "Waiting for the map to finish drawing&hellip;"
-                           if self._wait_since is not None else "Updating topology&hellip;")
+            self._busy_tip(pix, "Waiting for the map to finish drawing…"
+                           if self._wait_since is not None else "Updating topology…")
             return
         if self.graph is None:
             self.overlay.clear_hover()
             if self.build_error and self.settings.get("show_tooltip"):
                 self.overlay.tip.show_at(
-                    "<b>Align Edge</b><br>{}".format(html.escape(self.build_error)), pix)
+                    "<b>{}</b><br>{}".format(
+                        html.escape(tr("Align Edge")), html.escape(present(self.build_error))), pix)
             return
         try:
             hit = self.graph.hit_test(mp.x(), mp.y(), self.settings.search_radius(self.canvas))
@@ -712,7 +717,7 @@ class AlignEdgeTool(QgsMapTool):
         except Exception as ex:  # never let a hover error escape into Qt
             self._reset_hover()
             self.overlay.clear_hover()
-            self._busy_tip(pix, html.escape("Error: {}".format(ex)))
+            self._busy_tip(pix, "Error: {}".format(ex))
 
     def _plan(self, tgt):
         if tgt not in self._plans:
@@ -766,7 +771,7 @@ class AlignEdgeTool(QgsMapTool):
             name = lyr.name() if lyr is not None else lid
             shown = ", ".join(html.escape(x) for x in labels[:MAX_NAMES])
             if len(labels) > MAX_NAMES:
-                shown += " +{} more".format(len(labels) - MAX_NAMES)
+                shown += " " + html.escape(tr("+{} more").format(len(labels) - MAX_NAMES))
             out.append("{}: {}".format(html.escape(name), shown))
         return "; ".join(out)
 
@@ -791,43 +796,48 @@ class AlignEdgeTool(QgsMapTool):
         g = self.graph
         da = self._measure()
         src_coords = g.edge_coords(src.id)
-        rows = ["<b>Align Edge</b>"]
-        moves = "{} &nbsp;<span style='color:#555'>({} vertices, {})</span>".format(
-            self._names({k[:2] for k in src.owners}), len(src.pids),
-            self._fmt_len(da, src_coords))
-        rows.append("<b>Moves:</b> " + moves)
+        rows = ["<b>{}</b>".format(html.escape(tr("Align Edge")))]
+        moves = "{} &nbsp;<span style='color:#555'>{}</span>".format(
+            self._names({k[:2] for k in src.owners}),
+            html.escape(tr("({} vertices, {})").format(len(src.pids), self._fmt_len(da, src_coords))))
+        rows.append("<b>{}</b> {}".format(html.escape(tr("Moves:")), moves))
         if plan is None:
-            rows.append("<span style='color:#b00020'>No adjacent edge shares both end "
-                        "nodes &mdash; nothing to align.</span>")
-            rows.append("<span style='color:#666'>Esc to clear</span>")
+            rows.append("<span style='color:#b00020'>{}</span>".format(html.escape(tr(
+                "No adjacent edge shares both end nodes — nothing to align."))))
+            rows.append("<span style='color:#666'>{}</span>".format(html.escape(tr("Esc to clear"))))
             return "<br>".join(rows)
 
         tgt = plan.tgt
-        rows.append("<b>Onto:</b> {} &nbsp;<span style='color:#555'>({} vertices)</span>".format(
-            self._names({k[:2] for k in tgt.owners}), len(tgt.pids)))
+        rows.append("<b>{}</b> {} &nbsp;<span style='color:#555'>{}</span>".format(
+            html.escape(tr("Onto:")),
+            self._names({k[:2] for k in tgt.owners}),
+            html.escape(tr("({} vertices)").format(len(tgt.pids)))))
         if plan.ok:
             shift = self._fmt_len(da, list(plan.shift_pair)) if plan.shift_pair else "0"
-            stats = "max shift {}".format(shift)
+            stats = html.escape(tr("max shift {}").format(shift))
             if plan.gap_ring and len(plan.gap_ring) >= 3:
-                stats = "area between edges {} &middot; ".format(
-                    self._fmt_area(da, plan.gap_ring)) + stats
+                stats = html.escape(tr("area between edges {}").format(
+                    self._fmt_area(da, plan.gap_ring))) + " · " + stats
             rows.append(stats)
             moved = {k[:2] for k, _ in plan.moved} - {k[:2] for k in src.owners}
             if moved:
-                rows.append("Also moves the shared end of {} joined feature(s), within the cluster "
-                            "tolerance".format(len(moved)))
+                rows.append(html.escape(tr(
+                    "Also moves the shared end of {} joined feature(s), within the cluster tolerance"
+                ).format(len(moved))))
             touching = g.touching_features(src.id) - moved
             if touching:
-                rows.append("<span style='color:#555'>Unchanged: {} feature(s) touching the "
-                            "end nodes</span>".format(len(touching)))
+                rows.append("<span style='color:#555'>{}</span>".format(html.escape(tr(
+                    "Unchanged: {} feature(s) touching the end nodes").format(len(touching)))))
         else:
-            rows.append("<span style='color:#b00020'>Can't align: {}</span>".format(
-                html.escape(plan.error)))
+            rows.append("<span style='color:#b00020'>{}</span>".format(html.escape(
+                tr("Can't align: {}").format(present(plan.error)))))
         if len(self._targets) > 1:
-            rows.append("<span style='color:#555'>Target {} of {} &mdash; Tab for next"
-                        "</span>".format(self._ti + 1, len(self._targets)))
-        rows.append("<span style='color:#666'>{}Esc to clear</span>".format(
-            "Click to align &middot; " if plan.ok else ""))
+            rows.append("<span style='color:#555'>{}</span>".format(html.escape(
+                tr("Target {} of {} — Tab for next").format(self._ti + 1, len(self._targets)))))
+        tail = tr("Esc to clear")
+        if plan.ok:
+            tail = tr("Click to align") + " · " + tail
+        rows.append("<span style='color:#666'>{}</span>".format(html.escape(tail)))
         return "<br>".join(rows)
 
     # ------------------------------------------------------------ actions
@@ -843,12 +853,12 @@ class AlignEdgeTool(QgsMapTool):
         if press is not None and (pix - press).manhattanLength() > QApplication.startDragDistance():
             return      # a drag is not a click
         if self._stale:
-            self._busy_tip(pix, "Updating topology&hellip; try again in a moment")
+            self._busy_tip(pix, "Updating topology… try again in a moment")
             return
         if self.graph is None:
             if self.build_error:
-                self.iface.messageBar().pushMessage("Align Edge", self.build_error,
-                                                    MSG_WARNING, 4)
+                self.iface.messageBar().pushMessage(
+                    tr("Align Edge"), present(self.build_error), MSG_WARNING, 4)
             return
         diag.log("click (map drawing={}, render age {:.1f} s)".format(
             self.canvas.isDrawing(), self._render_age()))
@@ -857,7 +867,7 @@ class AlignEdgeTool(QgsMapTool):
             # runs as soon as the map finishes drawing
             self._pending_click = (mp, pix)
             self._set_busy(True)
-            self._busy_tip(pix, "Waiting for the map to finish drawing&hellip;")
+            self._busy_tip(pix, "Waiting for the map to finish drawing…")
             self._wait_timer.start()
             return
         self._wait_since = None
@@ -895,14 +905,14 @@ class AlignEdgeTool(QgsMapTool):
             return
         n = sum(len(v) for v in changes.values())
         self.iface.statusBarIface().showMessage(
-            "Align Edge: {} feature(s) updated".format(n), 3000)
+            tr("Align Edge: {} feature(s) updated").format(n), 3000)
         # the cache's geometryChanged handlers already marked it stale; make sure
         self._on_data_changed()
-        self._busy_tip(pix, "Updating topology&hellip;")
+        self._busy_tip(pix, "Updating topology…")
 
     def _fail(self, reason):
         self.iface.messageBar().pushMessage(
-            "Align Edge failed", reason, MSG_WARNING, 5)
+            tr("Align Edge failed"), present(reason), MSG_WARNING, 5)
 
     def keyPressEvent(self, e):
         key = e.key()

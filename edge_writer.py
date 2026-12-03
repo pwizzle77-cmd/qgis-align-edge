@@ -19,6 +19,7 @@ from qgis.core import (
 )
 
 from .graph_builder import finite
+from .i18n import tr
 from .topology_core import _proj
 
 
@@ -211,7 +212,7 @@ def apply_changes(changes, ctx):
     try:
         for layer, items in layers:
             started.append((layer, layer.undoStack().index()))
-            layer.beginEditCommand("Align Edge")
+            layer.beginEditCommand(tr("Align Edge"))
             for fid, geom in items:
                 if not layer.changeGeometry(fid, geom):
                     raise AlignFailed("could not write geometry to {}".format(layer.name()))

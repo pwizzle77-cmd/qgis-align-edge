@@ -21,6 +21,15 @@ line or polygon layer is in edit mode.
 - QGIS 3.28 or newer, including QGIS 4
 - Visible line or polygon layers in edit mode, with optional target-only reference layers
 
+## Languages
+
+Buttons, settings, tooltips, and messages follow the QGIS language
+(Settings → Options → General → Override system locale). Shipped languages:
+Spanish, German, French, Italian, Dutch, Polish, Portuguese (Portugal),
+Swedish, Simplified Chinese, and Japanese. Any other language, including
+Brazilian Portuguese and Traditional Chinese, stays English. These
+translations are machine-made and have not been reviewed by a native speaker.
+
 ## Install
 
 1. Download the plugin zip from the [latest release](https://github.com/pwizzle77-cmd/qgis-align-edge/releases/latest).
@@ -51,29 +60,27 @@ Then restart QGIS.
 5. Press **Tab** or **Shift+Tab** to cycle through other edges that share the same two end nodes. **Esc** clears the highlight and cancels any waiting click.
 6. To turn the tool off, click the **Align Edge** button again or press **Esc** when nothing is highlighted. You go back to the tool you were using before (Pan if there was none).
 
-An edge is offered when both of its end nodes are shared with another edge. The dropdown on the toolbar button opens **Align Edge Settings** and **Align All Slivers**.
+An edge is offered when both of its end nodes are shared with another edge. The dropdown on the toolbar button opens **Align Edge Settings** and **Batch Align Edges**.
 
 If the map is still drawing, the cursor turns busy and the click waits. It runs when the map is idle, on the topology for the view you settled on.
 
-## Align All Slivers
+## Batch Align Edges
 
-For cleaning up many small, hair's-width gaps at once instead of hovering each one: open the
-toolbar dropdown's **Align All Slivers…**. It reads its own topology for the current view, so
-Align Edge itself does not need to be turned on first - pan and zoom to the area to clean up,
-then open it.
+Pan and zoom to the area you want to edit, then open **Batch Align Edges…** from the
+Align Edge toolbar dropdown or **Vector → Align Edge**.
 
-1. Pick the **base layer** - the one treated as correct, that stays put.
-2. Set a **tolerance**, in map units (defaults to the cluster tolerance from Settings).
-3. **Scan**. Every edge on another layer within that tolerance of the base layer, at the same
-   two corners, is listed with its shift. Anything close enough but that the usual safety
-   checks would refuse (a curved or multiply-traversed feature, say) is listed too, not hidden.
-4. **Align All**. Each one is aligned exactly like a single click, one undo step per feature.
-   When fixing one changes a feature another fix in the same run also needs, it re-reads the
-   topology and carries on from there instead of giving up on the rest - a fix never gets
-   skipped just because an earlier one in the same run touched something it shares.
-
-A genuine overlap or a gap wider than the tolerance is left alone - this only closes gaps
-small enough to be the same line digitized twice, not ones that need a surveyor's judgment.
+1. Choose the **reference layer** that will stay fixed.
+2. Set the **maximum shift** in map units. It starts at the cluster tolerance, and you
+   can increase it to include wider gaps or overlaps. The topology still uses the cluster
+   tolerance from Settings to decide which endpoints share a node.
+3. Click **Scan** to find pairs fully inside the map view. Select a row to see its source
+   (solid) and target (dashed) on the map.
+   A single valid target is preselected. For edges with several valid targets, choose
+   one from the dropdown. Choose **Skip** to leave any edge out of the batch.
+4. Click **Align All** to apply the selected moves. The batch rechecks each reviewed
+   pair against the current topology. If an edge has changed enough that the reviewed
+   pair is unavailable, scan again to review it. Each alignment adds one undo step per
+   edited layer. The results list shows what was aligned or skipped.
 
 ## Settings
 

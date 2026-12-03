@@ -9,17 +9,19 @@ from qgis.PyQt.QtWidgets import QAction, QMenu, QToolButton
 
 from .align_edge_tool import AlignEdgeTool
 from .graph_builder import participating_layers
+from .i18n import install_translator, remove_translator, tr
 from .settings import Settings
 from .settings_dialog import SettingsDialog
 
 HERE = os.path.dirname(__file__)
-MENU = "&Align Edge"
 
 
 class AlignEdgePlugin(object):
 
     def __init__(self, iface):
         self.iface = iface
+        self._translator = install_translator()
+        self._menu_title = tr("&Align Edge")
         self.canvas = iface.mapCanvas()
         self.settings = Settings()
         self.tool = None
@@ -31,25 +33,25 @@ class AlignEdgePlugin(object):
         mw = self.iface.mainWindow()
         icon = QIcon(os.path.join(HERE, "icons", "align_edge.svg"))
 
-        self.action = QAction(icon, "Align Edge", mw)
+        self.action = QAction(icon, tr("Align Edge"), mw)
         self.action.setObjectName("mActionAlignEdge")
         self.action.setCheckable(True)
-        self.action.setToolTip(
-            "<b>Align Edge</b><br>Hover an edge to preview it (solid) and the adjacent "
-            "edge it will snap to (dashed); click to align. Works on all visible line and "
-            "polygon layers in edit mode, plus configured target-only references. Tab cycles "
-            "targets, Esc cancels. Click the button again (or press Esc with nothing "
-            "highlighted) to turn it off.")
+        self.action.setToolTip("<b>{}</b><br>{}".format(
+            tr("Align Edge"),
+            tr("Hover an edge to preview it (solid) and the adjacent edge it will snap to "
+               "(dashed); click to align. Works on all visible line and polygon layers in "
+               "edit mode, plus configured target-only references. Tab cycles targets, Esc "
+               "cancels. Click the button again (or press Esc with nothing highlighted) to "
+               "turn it off.")))
         self.action.triggered.connect(self.activate_tool)
 
-        self.sliver_action = QAction(QIcon(), "Align All Slivers…", mw)
+        self.sliver_action = QAction(QIcon(), tr("Batch Align Edges…"), mw)
         self.sliver_action.setObjectName("mActionAlignEdgeSlivers")
-        self.sliver_action.setToolTip(
-            "Align every edge within tolerance of a base layer you choose, all at once, "
-            "with a preview before anything is written.")
+        self.sliver_action.setToolTip(tr(
+            "Preview and align edges in the current view against a fixed reference layer."))
         self.sliver_action.triggered.connect(self.show_sliver_dialog)
 
-        self.settings_action = QAction(QIcon(), "Align Edge Settings…", mw)
+        self.settings_action = QAction(QIcon(), tr("Align Edge Settings…"), mw)
         self.settings_action.setObjectName("mActionAlignEdgeSettings")
         self.settings_action.triggered.connect(self.show_settings)
 
@@ -67,9 +69,9 @@ class AlignEdgePlugin(object):
         self.button.setIconSize(self.toolbar.iconSize())
         self.toolbar.iconSizeChanged.connect(self.button.setIconSize)
 
-        self.iface.addPluginToVectorMenu(MENU, self.action)
-        self.iface.addPluginToVectorMenu(MENU, self.sliver_action)
-        self.iface.addPluginToVectorMenu(MENU, self.settings_action)
+        self.iface.addPluginToVectorMenu(self._menu_title, self.action)
+        self.iface.addPluginToVectorMenu(self._menu_title, self.sliver_action)
+        self.iface.addPluginToVectorMenu(self._menu_title, self.settings_action)
 
         self.tool = AlignEdgeTool(self.iface, self.settings)
         self.tool.setAction(self.action)
@@ -84,8 +86,8 @@ class AlignEdgePlugin(object):
         placements = dict(placements) if isinstance(placements, dict) else {}
         placements[self.action.objectName()] = {
             "tab": "Edit", "group": "Tools", "modify_group": "Alignment",
-            "description": "Hover an edge to preview it and its target; click to align. "
-                           "Tab cycles targets. Esc cancels. Click Align Edge again to leave the tool.",
+            "description": tr("Hover an edge to preview it and its target; click to align. "
+                              "Tab cycles targets. Esc cancels. Click Align Edge again to leave the tool."),
             "menu_actions": [self.sliver_action.objectName(), self.settings_action.objectName()],
         }
         mw.setProperty("keystone/tool_placements", placements)
@@ -107,9 +109,9 @@ class AlignEdgePlugin(object):
             except (TypeError, RuntimeError):
                 pass
         self._unwatch()
-        self.iface.removePluginVectorMenu(MENU, self.action)
-        self.iface.removePluginVectorMenu(MENU, self.sliver_action)
-        self.iface.removePluginVectorMenu(MENU, self.settings_action)
+        self.iface.removePluginVectorMenu(self._menu_title, self.action)
+        self.iface.removePluginVectorMenu(self._menu_title, self.sliver_action)
+        self.iface.removePluginVectorMenu(self._menu_title, self.settings_action)
         self.toolbar.removeAction(self.toolbar_action)
         if self.tool is not None:
             self.tool.exit_requested = None
@@ -122,6 +124,8 @@ class AlignEdgePlugin(object):
             action.setEnabled(False)
             action.deleteLater()
         self.menu.deleteLater()
+        remove_translator(self._translator)
+        self._translator = None
 
     # ------------------------------------------------------------ actions
     def activate_tool(self, checked=True):
@@ -160,9 +164,10 @@ class AlignEdgePlugin(object):
             self.update_enabled()
 
     def show_sliver_dialog(self):
-        from .sliver_dialog import SliverAlignDialog
-        dlg = SliverAlignDialog(self.iface, self.settings, self.iface.mainWindow())
+        from .sliver_dialog import BatchAlignDialog
+        dlg = BatchAlignDialog(self.iface, self.settings, self.iface.mainWindow())
         dlg.exec()
+        dlg.deleteLater()
 
     # ------------------------------------------------------------ enabled state
     def _watch(self, *args):
