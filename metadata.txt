@@ -4,7 +4,7 @@ qgisMinimumVersion=3.28
 qgisMaximumVersion=4.99
 description=Preview and align shared topology edges, with protected reference targets, exact endpoints and undo support.
 about=Adds an Align Edge tool to the Advanced Digitizing toolbar. It builds a map topology from visible editable line and polygon layers and configured target-only references. Hover to preview the moving edge, target edge, gap area and maximum shift. Click to align every editable owner, using exact target XY and source-derived Z/M. Unsafe endpoint moves are blocked. Tab cycles targets; Esc cancels highlights and queued clicks. Results are validated and written with undo support; failed multi-layer writes roll back without losing prior edits. Reference layers never move and need not be in edit mode. Menus and messages follow the QGIS language for Spanish, German, French, Italian, Dutch, Polish, Portuguese (Portugal), Swedish, Simplified Chinese, and Japanese.
-version=1.8.0
+version=1.8.1
 author=Charles
 email=pwizzle77@gmail.com
 homepage=https://github.com/pwizzle77-cmd/qgis-align-edge
@@ -16,7 +16,8 @@ experimental=False
 deprecated=False
 icon=icons/align_edge.svg
 hasProcessingProvider=no
-changelog=1.8.0 - Menus, tooltips and messages follow the QGIS language, for Spanish, German, French, Italian, Dutch, Polish, Portuguese (Portugal), Swedish, Simplified Chinese and Japanese (Settings → Options → General → Override system locale); any other language stays English. These translations are machine-made and have not been reviewed by a native speaker.
+changelog=1.8.1 - Align Edge loads on QGIS 4.4. That release renamed the rubber-band icon, so 1.8.0 failed to start. Alignment is unchanged. QGIS 3.28 through 4.2 keep the same icons.
+ 1.8.0 - Menus, tooltips and messages follow the QGIS language, for Spanish, German, French, Italian, Dutch, Polish, Portuguese (Portugal), Swedish, Simplified Chinese and Japanese (Settings → Options → General → Override system locale); any other language stays English. These translations are machine-made and have not been reviewed by a native speaker.
  1.7.0 - Batch Align Edges replaces Align All Slivers. Scan the current map for edges that can move onto a fixed reference layer, preview matches, and choose a target or skip any edge. Maximum shift is separate from the topology cluster tolerance. The batch revalidates reviewed pairs after each edit.
  1.6.1 - Align All Slivers no longer stops after the first fix on a feature with more than one sliver side: fixing one rewrote the whole feature's geometry, which made every plan already made for its other sides look stale and fail. It now re-reads the topology whenever that happens and carries on from there, instead of reusing plans made before the first fix. It also no longer needs Align Edge itself turned on first - it reads its own topology for the current view.
  1.6.0 - Align All Slivers (the button's dropdown, next to Settings): pick a base layer that stays put and a tolerance, Scan the current topology for every other edge within it of the base layer at the same corners, review the list, then Align All. Held to the exact same checks a single click is (unsafe moves, curved targets, stale features); a fix that would overlap one earlier in the same batch is skipped, not written over, and is picked up by running it again. Needs Align Edge already activated over the area to clean up, so there is a topology to scan.

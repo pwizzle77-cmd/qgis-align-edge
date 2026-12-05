@@ -18,7 +18,7 @@ line or polygon layer is in edit mode.
 
 ## Requirements
 
-- QGIS 3.28 or newer, including QGIS 4
+- QGIS 3.28 or newer, including QGIS 4. Version 1.8.1 is required on QGIS 4.4; 1.8.0 does not load there.
 - Visible line or polygon layers in edit mode, with optional target-only reference layers
 
 ## Languages
