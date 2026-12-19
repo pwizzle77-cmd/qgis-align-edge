@@ -803,7 +803,8 @@ class AlignEdgeTool(QgsMapTool):
         rows.append("<b>{}</b> {}".format(html.escape(tr("Moves:")), moves))
         if plan is None:
             rows.append("<span style='color:#b00020'>{}</span>".format(html.escape(tr(
-                "No adjacent edge shares both end nodes — nothing to align."))))
+                "No adjacent edge shares both end nodes. Corners farther apart than "
+                "the cluster tolerance are not the same node."))))
             rows.append("<span style='color:#666'>{}</span>".format(html.escape(tr("Esc to clear"))))
             return "<br>".join(rows)
 
@@ -892,7 +893,7 @@ class AlignEdgeTool(QgsMapTool):
         try:
             with diag.watchdog("align edge {} -> {}".format(plan.src.id, plan.tgt.id)):
                 changes = build_changes(plan, self.graph, self.ctx)
-                apply_changes(changes, self.ctx)
+                done = apply_changes(changes, self.ctx)
         except AlignFailed as ex:
             diag.log("align failed: {}".format(ex))
             self._fail(str(ex))
@@ -904,8 +905,12 @@ class AlignEdgeTool(QgsMapTool):
             self._on_data_changed()
             return
         n = sum(len(v) for v in changes.values())
-        self.iface.statusBarIface().showMessage(
-            tr("Align Edge: {} feature(s) updated").format(n), 3000)
+        if len(done) > 1:
+            text = tr("Align Edge: {} feature(s) updated. Undo once on each layer before saving: {}").format(
+                n, ", ".join(layer.name() for layer in done))
+        else:
+            text = tr("Align Edge: {} feature(s) updated").format(n)
+        self.iface.statusBarIface().showMessage(text, 5000)
         # the cache's geometryChanged handlers already marked it stale; make sure
         self._on_data_changed()
         self._busy_tip(pix, "Updating topology…")

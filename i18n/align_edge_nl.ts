@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
-<!-- Machine-made translation for Align Edge. Not reviewed by a native speaker. -->
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="nl">
 <context>
 <name>AlignEdge</name>
@@ -29,6 +27,10 @@
 <translation>Klik om uit te lijnen</translation>
 </message>
 <message>
+<source>Align Edge: {} feature(s) updated. Undo once on each layer before saving: {}</source>
+<translation>Rand uitlijnen: {} object(en) bijgewerkt. Maak de wijziging vóór het opslaan één keer per laag ongedaan: {}</translation>
+</message>
+<message>
 <source>Align Edge: {} feature(s) updated</source>
 <translation>Rand uitlijnen: {} object(en) bijgewerkt</translation>
 </message>
@@ -37,8 +39,8 @@
 <translation>({} hoekpunten, {})</translation>
 </message>
 <message>
-<source>No adjacent edge shares both end nodes — nothing to align.</source>
-<translation>Geen aangrenzende rand deelt beide eindknopen — niets om uit te lijnen.</translation>
+<source>No adjacent edge shares both end nodes. Corners farther apart than the cluster tolerance are not the same node.</source>
+<translation>Geen aangrenzende rand deelt beide eindknopen. Hoeken die verder uit elkaar liggen dan de clustertolerantie zijn niet dezelfde knoop.</translation>
 </message>
 <message>
 <source>max shift {}</source>
@@ -93,8 +95,8 @@
 <translation>Wijs een rand aan om deze en het doel te bekijken; klik om uit te lijnen. Tab wisselt het doel. Esc annuleert. Klik nogmaals op Rand uitlijnen om het gereedschap te verlaten.</translation>
 </message>
 <message>
-<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off.</source>
-<translation>Wijs een rand aan om deze (doorgetrokken) en de aangrenzende rand waarnaar die snapt (gestreept) te bekijken; klik om uit te lijnen. Werkt op alle zichtbare lijn- en polygoonlagen in bewerkingsmodus, plus ingestelde alleen-doel-referenties. Tab wisselt het doel, Esc annuleert. Klik nogmaals op de knop (of Esc als niets is gemarkeerd) om het gereedschap uit te zetten.</translation>
+<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off. The button stays off until a line or polygon layer is being edited. A reference layer alone leaves it off.</source>
+<translation>Wijs een rand aan om deze (doorgetrokken) en de aangrenzende rand waarnaar die snapt (gestreept) te bekijken; klik om uit te lijnen. Werkt op alle zichtbare lijn- en polygoonlagen in bewerkingsmodus, plus ingestelde alleen-doel-referenties. Tab wisselt het doel, Esc annuleert. Klik nogmaals op de knop (of Esc als niets is gemarkeerd) om het gereedschap uit te zetten. De knop blijft uit tot een lijn- of polygoonlaag wordt bewerkt. Een referentielaag alleen laat hem uit.</translation>
 </message>
 <message>
 <source>Align Edge Settings</source>
@@ -163,6 +165,10 @@
 <message>
 <source>Auto (1 mm)</source>
 <translation>Auto (1 mm)</translation>
+</message>
+<message>
+<source>Vertices this close become one node for the whole project. A batch maximum shift does not pair corners farther apart than this.</source>
+<translation>Punten op deze afstand worden één knoop voor het hele project. De maximale batchverschuiving koppelt geen hoeken die verder uit elkaar liggen.</translation>
 </message>
 <message>
 <source>Cluster tolerance (map units, this project)</source>
@@ -265,8 +271,8 @@
 <translation>Geen rand is gereed om uit te lijnen.</translation>
 </message>
 <message>
-<source>No matching edges were found within the maximum shift.</source>
-<translation>Er zijn geen overeenkomende randen gevonden binnen de maximale verschuiving.</translation>
+<source>No edge shares both end nodes with the reference layer within the cluster tolerance. Raising the maximum shift does not pair those corners.</source>
+<translation>Geen rand deelt beide eindknopen met de referentielaag binnen de clustertolerantie. De maximale verschuiving verhogen koppelt die hoeken niet.</translation>
 </message>
 <message>
 <source>{} of {} edge(s) ready to align. Select a row to preview it on the map.</source>
@@ -287,6 +293,14 @@
 <message>
 <source>{} ({:.8g} map units)</source>
 <translation>{} ({:.8g} kaarteenheden)</translation>
+</message>
+<message>
+<source>{} edge(s) move farther than the maximum shift.</source>
+<translation>{} rand(en) verplaatsen zich verder dan de maximale verschuiving.</translation>
+</message>
+<message>
+<source>{} edge(s) leave the map view.</source>
+<translation>{} rand(en) verlaten de kaartweergave.</translation>
 </message>
 <message>
 <source>edges do not share two topology nodes</source>

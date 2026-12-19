@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
-<!-- Machine-made translation for Align Edge. Not reviewed by a native speaker. -->
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="pl">
 <context>
 <name>AlignEdge</name>
@@ -29,6 +27,10 @@
 <translation>Kliknij, aby wyrównać</translation>
 </message>
 <message>
+<source>Align Edge: {} feature(s) updated. Undo once on each layer before saving: {}</source>
+<translation>Wyrównaj krawędź: {} obiekt(ów) zaktualizowano. Cofnij raz na każdej warstwie przed zapisem: {}</translation>
+</message>
+<message>
 <source>Align Edge: {} feature(s) updated</source>
 <translation>Wyrównaj krawędź: {} obiekt(ów) zaktualizowano</translation>
 </message>
@@ -37,8 +39,8 @@
 <translation>({} wierzchołków, {})</translation>
 </message>
 <message>
-<source>No adjacent edge shares both end nodes — nothing to align.</source>
-<translation>Żadna sąsiednia krawędź nie ma obu węzłów końcowych — nie ma czego wyrównać.</translation>
+<source>No adjacent edge shares both end nodes. Corners farther apart than the cluster tolerance are not the same node.</source>
+<translation>Żadna sąsiednia krawędź nie współdzieli obu węzłów końcowych. Narożniki dalej od siebie niż tolerancja grupowania nie są tym samym węzłem.</translation>
 </message>
 <message>
 <source>max shift {}</source>
@@ -93,8 +95,8 @@
 <translation>Najedź na krawędź, aby podejrzeć ją i jej cel; kliknij, aby wyrównać. Tab zmienia cel. Esc anuluje. Kliknij ponownie Wyrównaj krawędź, aby wyjść z narzędzia.</translation>
 </message>
 <message>
-<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off.</source>
-<translation>Najedź na krawędź, aby podejrzeć ją (linia ciągła) i sąsiednią krawędź, do której zostanie dociągnięta (przerywana); kliknij, aby wyrównać. Działa na wszystkich widocznych warstwach linii i poligonów w trybie edycji oraz na skonfigurowanych odniesieniach tylko jako cel. Tab zmienia cel, Esc anuluje. Kliknij przycisk ponownie (lub Esc, gdy nic nie jest podświetlone), aby wyłączyć narzędzie.</translation>
+<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off. The button stays off until a line or polygon layer is being edited. A reference layer alone leaves it off.</source>
+<translation>Najedź na krawędź, aby podejrzeć ją (linia ciągła) i sąsiednią krawędź, do której zostanie dociągnięta (przerywana); kliknij, aby wyrównać. Działa na wszystkich widocznych warstwach linii i poligonów w trybie edycji oraz na skonfigurowanych odniesieniach tylko jako cel. Tab zmienia cel, Esc anuluje. Kliknij przycisk ponownie (lub Esc, gdy nic nie jest podświetlone), aby wyłączyć narzędzie. Przycisk pozostaje wyłączony, dopóki warstwa linii lub poligonów nie jest w trybie edycji. Sama warstwa odniesienia zostawia go wyłączonym.</translation>
 </message>
 <message>
 <source>Align Edge Settings</source>
@@ -163,6 +165,10 @@
 <message>
 <source>Auto (1 mm)</source>
 <translation>Auto (1 mm)</translation>
+</message>
+<message>
+<source>Vertices this close become one node for the whole project. A batch maximum shift does not pair corners farther apart than this.</source>
+<translation>Wierzchołki w tej odległości stają się jednym węzłem w całym projekcie. Maksymalne przesunięcie partii nie łączy narożników bardziej oddalonych.</translation>
 </message>
 <message>
 <source>Cluster tolerance (map units, this project)</source>
@@ -265,8 +271,8 @@
 <translation>Brak krawędzi gotowych do wyrównania.</translation>
 </message>
 <message>
-<source>No matching edges were found within the maximum shift.</source>
-<translation>Nie znaleziono odpowiednich krawędzi w zakresie maksymalnego przesunięcia.</translation>
+<source>No edge shares both end nodes with the reference layer within the cluster tolerance. Raising the maximum shift does not pair those corners.</source>
+<translation>Żadna krawędź nie współdzieli obu węzłów końcowych z warstwą odniesienia w granicach tolerancji grupowania. Zwiększenie maksymalnego przesunięcia nie łączy tych narożników.</translation>
 </message>
 <message>
 <source>{} of {} edge(s) ready to align. Select a row to preview it on the map.</source>
@@ -287,6 +293,14 @@
 <message>
 <source>{} ({:.8g} map units)</source>
 <translation>{} ({:.8g} jednostek mapy)</translation>
+</message>
+<message>
+<source>{} edge(s) move farther than the maximum shift.</source>
+<translation>{} krawędź(krawędzie) przesuwa się dalej niż maksymalne przesunięcie.</translation>
+</message>
+<message>
+<source>{} edge(s) leave the map view.</source>
+<translation>{} krawędź(krawędzie) wychodzi poza widok mapy.</translation>
 </message>
 <message>
 <source>edges do not share two topology nodes</source>

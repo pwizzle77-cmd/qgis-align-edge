@@ -272,6 +272,29 @@ def _signed_area(pts):
     return s * 0.5
 
 
+def _is_hole(key):
+    """Adapter part keys are (layer, fid, part, ring). Ring 0 is the shell."""
+    return isinstance(key, tuple) and len(key) == 4 and key[3] > 0
+
+
+def _open_ring(pts):
+    return pts[:-1] if len(pts) > 1 and pts[0] == pts[-1] else list(pts)
+
+
+def _inside_ring(p, ring):
+    x, y = p
+    inside = False
+    n = len(ring)
+    for i in range(n):
+        x1, y1 = ring[i]
+        x2, y2 = ring[(i + 1) % n]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            inside = not inside
+        if _proj(p, ring[i], ring[(i + 1) % n])[1] <= 1e-9:
+            return True
+    return inside
+
+
 def ring_area(pts):
     n = len(pts)
     if n < 3:
@@ -690,7 +713,8 @@ class TopologyGraph(object):
         """
         e = self.edges[eid]
         if e.is_loop:
-            return []
+            # A hole has no two end nodes. It can close onto a polygon inside it.
+            return self._hole_targets(e, nearby_factor) if any(_is_hole(k) for k in e.owners) else []
         src = self.edge_coords(eid)
         src_len = _length(src)
         cands = []   # (shift, area, target)
@@ -718,6 +742,68 @@ class TopologyGraph(object):
                if a <= AREA_RATIO * best_a + self.tol or d <= 1.5 * best_d]
         return out
 
+    def _hole_targets(self, edge, nearby_factor):
+        """Polygons sitting inside this hole, nearest first."""
+        src = _open_ring(self.edge_coords(edge.id))
+        if len(src) < 3:
+            return []
+        src_len = _length(src + [src[0]])
+        cands = []
+        for other in self.edges:
+            if other.id == edge.id or not other.is_loop or other.owners & edge.owners:
+                continue
+            if any(_is_hole(key) for key in other.owners):
+                continue
+            island = _open_ring(self.edge_coords(other.id))
+            if len(island) < 3 or not all(_inside_ring(point, src) for point in island):
+                continue
+            limit = nearby_factor * min(src_len, _length(island + [island[0]])) if nearby_factor > 0 else None
+            shift, _pair = hausdorff(src, island, limit)
+            if limit is not None and shift > limit:
+                continue
+            cands.append((shift, abs(_signed_area(src)) - abs(_signed_area(island)), other.id))
+        if not cands:
+            return []
+        cands.sort()
+        best = cands[0][0]
+        return [(eid, shift) for shift, _area, eid in cands if shift <= 1.5 * best or shift <= self.tol]
+
+    def _plan_hole(self, src, tgt, plan):
+        """Replace the hole ring with the polygon inside it. The shell stays put."""
+        hole = _open_ring(self.edge_coords(src.id))
+        ring = _open_ring(list(tgt.pids))
+        found = {}
+        for key in tgt.owners:
+            part = self.parts[key]
+            for pid, index in part.entries:
+                if pid in ring and pid not in found and index is not None:
+                    found[pid] = (key, index, part.coords[index])
+        if len(found) != len(ring):
+            plan.error = "edges do not share two topology nodes"
+            return plan
+        plan.target_vertices.update(found)
+        coords = [found[pid][2] for pid in ring]
+        if _signed_area(hole) * _signed_area(coords) < 0:
+            ring.reverse()
+            coords.reverse()
+        start = hole[0]
+        turn = min(range(len(coords)),
+                   key=lambda i: (coords[i][0] - start[0]) ** 2 + (coords[i][1] - start[1]) ** 2)
+        ring = ring[turn:] + ring[:turn]
+        coords = coords[turn:] + coords[:turn]
+        if abs(_signed_area(coords)) <= self.tol * self.tol:
+            plan.error = "alignment would collapse a polygon"
+            return plan
+        plan.max_shift, plan.shift_pair = hausdorff(hole, coords)
+        plan.area = abs(abs(_signed_area(hole)) - abs(_signed_area(coords)))
+        plan.gap_ring = hole
+        for key in src.owners:
+            if not _is_hole(key):
+                plan.error = "edge is a whole ring"
+                return plan
+            plan.parts[key] = [("pid", pid) for pid in ring]
+        return plan
+
     def touching_features(self, eid):
         """Features with an edge at either end node but not owning `eid`."""
         e = self.edges[eid]
@@ -736,7 +822,12 @@ class TopologyGraph(object):
         tgt = self.edges[tgt_id]
         plan = AlignPlan(src, tgt)
 
-        if src.is_loop or {src.start, src.end} != {tgt.start, tgt.end}:
+        if src.is_loop or tgt.is_loop:
+            if src.is_loop and tgt.is_loop and any(_is_hole(k) for k in src.owners):
+                return self._plan_hole(src, tgt, plan)
+            plan.error = "edges do not share two topology nodes"
+            return plan
+        if {src.start, src.end} != {tgt.start, tgt.end}:
             plan.error = "edges do not share two topology nodes"
             return plan
 

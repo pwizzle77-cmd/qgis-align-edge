@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
-<!-- Machine-made translation for Align Edge. Not reviewed by a native speaker. -->
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="ja">
 <context>
 <name>AlignEdge</name>
@@ -29,6 +27,10 @@
 <translation>クリックで揃える</translation>
 </message>
 <message>
+<source>Align Edge: {} feature(s) updated. Undo once on each layer before saving: {}</source>
+<translation>エッジを揃える: {} 個の地物を更新しました。保存する前に各レイヤで一度元に戻してください: {}</translation>
+</message>
+<message>
 <source>Align Edge: {} feature(s) updated</source>
 <translation>エッジを揃える: {} 個の地物を更新しました</translation>
 </message>
@@ -37,8 +39,8 @@
 <translation>（頂点 {}、{}）</translation>
 </message>
 <message>
-<source>No adjacent edge shares both end nodes — nothing to align.</source>
-<translation>両端のノードを共有する隣接エッジがありません。揃える対象がありません。</translation>
+<source>No adjacent edge shares both end nodes. Corners farther apart than the cluster tolerance are not the same node.</source>
+<translation>隣接するエッジが両方の端ノードを共有していません。クラスタ許容値より離れた角は同じノードではありません。</translation>
 </message>
 <message>
 <source>max shift {}</source>
@@ -93,8 +95,8 @@
 <translation>エッジにカーソルを合わせると、そのエッジと目標をプレビューします。クリックで揃えます。Tab で目標を切り替え、Esc でキャンセルします。「エッジを揃える」を再度クリックするとツールを終了します。</translation>
 </message>
 <message>
-<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off.</source>
-<translation>エッジにカーソルを合わせると、そのエッジ（実線）とスナップ先の隣接エッジ（破線）をプレビューします。クリックで揃えます。編集中の表示されているラインおよびポリゴンレイヤと、設定した目標専用の参照に使えます。Tab で目標を切り替え、Esc でキャンセルします。ボタンを再度クリックする（何も強調されていないときに Esc）とツールを終了します。</translation>
+<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off. The button stays off until a line or polygon layer is being edited. A reference layer alone leaves it off.</source>
+<translation>エッジにカーソルを合わせると、そのエッジ（実線）とスナップ先の隣接エッジ（破線）をプレビューします。クリックで揃えます。編集中の表示されているラインおよびポリゴンレイヤと、設定した目標専用の参照に使えます。Tab で目標を切り替え、Esc でキャンセルします。ボタンを再度クリックする（何も強調されていないときに Esc）とツールを終了します。 ラインまたはポリゴンのレイヤが編集中になるまで、ボタンはオフのままです。参照レイヤだけではオフのままです。</translation>
 </message>
 <message>
 <source>Align Edge Settings</source>
@@ -163,6 +165,10 @@
 <message>
 <source>Auto (1 mm)</source>
 <translation>自動（1 mm）</translation>
+</message>
+<message>
+<source>Vertices this close become one node for the whole project. A batch maximum shift does not pair corners farther apart than this.</source>
+<translation>この距離内の頂点はプロジェクト全体で1つのノードになります。バッチの最大移動量は、これより離れた角を組にしません。</translation>
 </message>
 <message>
 <source>Cluster tolerance (map units, this project)</source>
@@ -265,8 +271,8 @@
 <translation>揃えられるエッジがありません。</translation>
 </message>
 <message>
-<source>No matching edges were found within the maximum shift.</source>
-<translation>最大シフトの範囲内で一致するエッジが見つかりませんでした。</translation>
+<source>No edge shares both end nodes with the reference layer within the cluster tolerance. Raising the maximum shift does not pair those corners.</source>
+<translation>参照レイヤと両方の端ノードをクラスタ許容値以内で共有するエッジはありません。最大移動量を大きくしても、それらの角は組になりません。</translation>
 </message>
 <message>
 <source>{} of {} edge(s) ready to align. Select a row to preview it on the map.</source>
@@ -287,6 +293,14 @@
 <message>
 <source>{} ({:.8g} map units)</source>
 <translation>{}（地図単位 {:.8g}）</translation>
+</message>
+<message>
+<source>{} edge(s) move farther than the maximum shift.</source>
+<translation>{} 本のエッジが最大移動量を超えて動きます。</translation>
+</message>
+<message>
+<source>{} edge(s) leave the map view.</source>
+<translation>{} 本のエッジが地図ビューの外に出ています。</translation>
 </message>
 <message>
 <source>edges do not share two topology nodes</source>

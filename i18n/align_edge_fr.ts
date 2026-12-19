@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
-<!-- Machine-made translation for Align Edge. Not reviewed by a native speaker. -->
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="fr">
 <context>
 <name>AlignEdge</name>
@@ -29,6 +27,10 @@
 <translation>Cliquer pour aligner</translation>
 </message>
 <message>
+<source>Align Edge: {} feature(s) updated. Undo once on each layer before saving: {}</source>
+<translation>Aligner l'arête : {} entité(s) mise(s) à jour. Annulez une fois sur chaque couche avant d'enregistrer : {}</translation>
+</message>
+<message>
 <source>Align Edge: {} feature(s) updated</source>
 <translation>Aligner l'arête : {} entité(s) mise(s) à jour</translation>
 </message>
@@ -37,8 +39,8 @@
 <translation>({} sommets, {})</translation>
 </message>
 <message>
-<source>No adjacent edge shares both end nodes — nothing to align.</source>
-<translation>Aucune arête adjacente ne partage les deux nœuds d'extrémité — rien à aligner.</translation>
+<source>No adjacent edge shares both end nodes. Corners farther apart than the cluster tolerance are not the same node.</source>
+<translation>Aucune arête adjacente ne partage les deux nœuds d'extrémité. Les coins plus éloignés que la tolérance d'agrégation ne sont pas le même nœud.</translation>
 </message>
 <message>
 <source>max shift {}</source>
@@ -93,8 +95,8 @@
 <translation>Survolez une arête pour la prévisualiser ainsi que sa cible ; cliquez pour aligner. Tab change de cible. Esc annule. Cliquez à nouveau sur Aligner l'arête pour quitter l'outil.</translation>
 </message>
 <message>
-<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off.</source>
-<translation>Survolez une arête pour la prévisualiser (trait plein) et l'arête adjacente sur laquelle elle s'accrochera (tirets) ; cliquez pour aligner. Fonctionne sur toutes les couches de lignes et de polygones visibles en mode édition, plus les références cible seule configurées. Tab change de cible, Esc annule. Cliquez à nouveau sur le bouton (ou Esc sans surbrillance) pour quitter l'outil.</translation>
+<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off. The button stays off until a line or polygon layer is being edited. A reference layer alone leaves it off.</source>
+<translation>Survolez une arête pour la prévisualiser (trait plein) et l'arête adjacente sur laquelle elle s'accrochera (tirets) ; cliquez pour aligner. Fonctionne sur toutes les couches de lignes et de polygones visibles en mode édition, plus les références cible seule configurées. Tab change de cible, Esc annule. Cliquez à nouveau sur le bouton (ou Esc sans surbrillance) pour quitter l'outil. Le bouton reste inactif tant qu'une couche de lignes ou de polygones n'est pas en édition. Une couche de référence seule le laisse inactif.</translation>
 </message>
 <message>
 <source>Align Edge Settings</source>
@@ -163,6 +165,10 @@
 <message>
 <source>Auto (1 mm)</source>
 <translation>Auto (1 mm)</translation>
+</message>
+<message>
+<source>Vertices this close become one node for the whole project. A batch maximum shift does not pair corners farther apart than this.</source>
+<translation>Les sommets à cette distance deviennent un seul nœud pour tout le projet. Le déplacement maximal du lot n'apparie pas les coins plus éloignés.</translation>
 </message>
 <message>
 <source>Cluster tolerance (map units, this project)</source>
@@ -265,8 +271,8 @@
 <translation>Aucune arête n'est prête à être alignée.</translation>
 </message>
 <message>
-<source>No matching edges were found within the maximum shift.</source>
-<translation>Aucune arête correspondante n'a été trouvée dans le décalage maximal.</translation>
+<source>No edge shares both end nodes with the reference layer within the cluster tolerance. Raising the maximum shift does not pair those corners.</source>
+<translation>Aucune arête ne partage les deux nœuds d'extrémité avec la couche de référence dans la tolérance d'agrégation. Augmenter le déplacement maximal n'apparie pas ces coins.</translation>
 </message>
 <message>
 <source>{} of {} edge(s) ready to align. Select a row to preview it on the map.</source>
@@ -287,6 +293,14 @@
 <message>
 <source>{} ({:.8g} map units)</source>
 <translation>{} ({:.8g} unités de la carte)</translation>
+</message>
+<message>
+<source>{} edge(s) move farther than the maximum shift.</source>
+<translation>{} arête(s) se déplacent plus que le déplacement maximal.</translation>
+</message>
+<message>
+<source>{} edge(s) leave the map view.</source>
+<translation>{} arête(s) sortent de la vue de la carte.</translation>
 </message>
 <message>
 <source>edges do not share two topology nodes</source>

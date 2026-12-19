@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
-<!-- Machine-made translation for Align Edge. Not reviewed by a native speaker. -->
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="es">
 <context>
 <name>AlignEdge</name>
@@ -29,6 +27,10 @@
 <translation>Clic para alinear</translation>
 </message>
 <message>
+<source>Align Edge: {} feature(s) updated. Undo once on each layer before saving: {}</source>
+<translation>Alinear borde: {} elemento(s) actualizado(s). Deshaga una vez en cada capa antes de guardar: {}</translation>
+</message>
+<message>
 <source>Align Edge: {} feature(s) updated</source>
 <translation>Alinear borde: {} elemento(s) actualizado(s)</translation>
 </message>
@@ -37,8 +39,8 @@
 <translation>({} vértices, {})</translation>
 </message>
 <message>
-<source>No adjacent edge shares both end nodes — nothing to align.</source>
-<translation>Ningún borde adyacente comparte los dos nodos extremos: no hay nada que alinear.</translation>
+<source>No adjacent edge shares both end nodes. Corners farther apart than the cluster tolerance are not the same node.</source>
+<translation>Ningún borde adyacente comparte los dos nodos extremos. Las esquinas más separadas que la tolerancia de agrupación no son el mismo nodo.</translation>
 </message>
 <message>
 <source>max shift {}</source>
@@ -93,8 +95,8 @@
 <translation>Pase el cursor sobre un borde para previsualizarlo y su destino; haga clic para alinear. Tab cambia de destino. Esc cancela. Pulse Alinear borde otra vez para salir de la herramienta.</translation>
 </message>
 <message>
-<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off.</source>
-<translation>Pase el cursor sobre un borde para previsualizarlo (continuo) y el borde adyacente al que se ajustará (discontinuo); haga clic para alinear. Funciona en todas las capas de líneas y polígonos visibles en edición, más las referencias de solo destino configuradas. Tab cambia de destino, Esc cancela. Pulse el botón otra vez (o Esc sin nada resaltado) para desactivarlo.</translation>
+<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off. The button stays off until a line or polygon layer is being edited. A reference layer alone leaves it off.</source>
+<translation>Pase el cursor sobre un borde para previsualizarlo (continuo) y el borde adyacente al que se ajustará (discontinuo); haga clic para alinear. Funciona en todas las capas de líneas y polígonos visibles en edición, más las referencias de solo destino configuradas. Tab cambia de destino, Esc cancela. Pulse el botón otra vez (o Esc sin nada resaltado) para desactivarlo. El botón permanece desactivado hasta que una capa de líneas o polígonos esté en edición. Una capa de referencia sola lo deja desactivado.</translation>
 </message>
 <message>
 <source>Align Edge Settings</source>
@@ -163,6 +165,10 @@
 <message>
 <source>Auto (1 mm)</source>
 <translation>Automático (1 mm)</translation>
+</message>
+<message>
+<source>Vertices this close become one node for the whole project. A batch maximum shift does not pair corners farther apart than this.</source>
+<translation>Los vértices a esta distancia pasan a ser un nodo en todo el proyecto. El desplazamiento máximo del lote no empareja esquinas más separadas que esto.</translation>
 </message>
 <message>
 <source>Cluster tolerance (map units, this project)</source>
@@ -265,8 +271,8 @@
 <translation>Ningún borde está listo para alinear.</translation>
 </message>
 <message>
-<source>No matching edges were found within the maximum shift.</source>
-<translation>No se encontraron bordes coincidentes dentro del desplazamiento máximo.</translation>
+<source>No edge shares both end nodes with the reference layer within the cluster tolerance. Raising the maximum shift does not pair those corners.</source>
+<translation>Ningún borde comparte los dos nodos extremos con la capa de referencia dentro de la tolerancia de agrupación. Aumentar el desplazamiento máximo no empareja esas esquinas.</translation>
 </message>
 <message>
 <source>{} of {} edge(s) ready to align. Select a row to preview it on the map.</source>
@@ -287,6 +293,14 @@
 <message>
 <source>{} ({:.8g} map units)</source>
 <translation>{} ({:.8g} unidades del mapa)</translation>
+</message>
+<message>
+<source>{} edge(s) move farther than the maximum shift.</source>
+<translation>{} borde(s) se mueven más que el desplazamiento máximo.</translation>
+</message>
+<message>
+<source>{} edge(s) leave the map view.</source>
+<translation>{} borde(s) salen de la vista del mapa.</translation>
 </message>
 <message>
 <source>edges do not share two topology nodes</source>

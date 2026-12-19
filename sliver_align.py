@@ -83,27 +83,43 @@ def _target_path(plan):
     return min(path, path[::-1])
 
 
+def _reference_pair(graph, edge, base_id, nearby_factor):
+    for tgt, _shift in graph.targets(edge.id, nearby_factor):
+        if any(key[0] == base_id for key in graph.edges[tgt].owners):
+            return True
+    return False
+
+
 def find_candidates(graph, ctx, base_id, max_shift, nearby_factor, extent):
-    """Group valid reference-layer targets by source edge."""
+    """Group valid reference-layer targets by source edge.
+
+    Also counts reference pairs that were left out: ``over_shift`` edges move
+    farther than the maximum, and ``outside`` edges are not fully in the view.
+    """
     candidates, skipped = [], []
+    over_shift = outside = 0
     for edge in graph.edges:
         if edge.is_loop or any(graph.parts[key].locked for key in edge.owners):
             continue
         source = _edge_key(graph, edge, edge.owners)
         if not _in_view(source.path, extent):
+            if _reference_pair(graph, edge, base_id, 0):
+                outside += 1
             continue
-        options, reasons = [], []
+        options, reasons, dropped_shift, missed_view = [], [], False, False
         for tgt, shift in graph.targets(edge.id, nearby_factor):
-            if shift > max_shift:
-                continue
             target = graph.edges[tgt]
             owners = {key for key in target.owners if key[0] == base_id}
             if not owners:
+                continue
+            if shift > max_shift:
+                dropped_shift = True
                 continue
             try:
                 plan, actual_shift = _plan(graph, edge.id, tgt, owners, max_shift)
                 path = _target_path(plan)
                 if not _in_view(path, extent):
+                    missed_view = True
                     continue
                 build_changes(plan, graph, ctx)
             except AlignFailed as ex:
@@ -118,7 +134,11 @@ def find_candidates(graph, ctx, base_id, max_shift, nearby_factor, extent):
                 candidates.append(Candidate(source, label, sorted(options, key=lambda t: t.shift)))
             else:
                 skipped.append((label, "; ".join(dict.fromkeys(reasons))))
-    return candidates, skipped
+        elif missed_view:
+            outside += 1
+        elif dropped_shift:
+            over_shift += 1
+    return candidates, skipped, {"over_shift": over_shift, "outside": outside}
 
 
 def scan(canvas, settings, base_id, max_shift):

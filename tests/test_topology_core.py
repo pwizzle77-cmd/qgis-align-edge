@@ -172,6 +172,38 @@ class CollapseTests(unittest.TestCase):
         self.assertIn("collapse", plan.error)
 
 
+class HoleTests(unittest.TestCase):
+    def test_hole_closes_onto_the_polygon_inside_it(self):
+        g = TopologyGraph(TOL)
+        shell = ("parcel", 1, 0, 0)
+        hole = ("parcel", 1, 0, 1)
+        island = ("island", 2, 0, 0)
+        g.add_part(shell, [(0, 0), (30, 0), (30, 30), (0, 30)], True)
+        g.add_part(hole, [(10, 10), (20, 10), (20, 20), (10, 20)], True)
+        g.add_part(island, [(12, 12), (18, 12), (18, 18), (12, 18)], True)
+        g.build()
+        src = g.hit_test(15, 10, 0.2)[0]
+        self.assertTrue(g.edges[src].is_loop)
+        self.assertEqual(g.edges[src].owners, frozenset([hole]))
+        targets = g.targets(src)
+        self.assertEqual(len(targets), 1)
+        plan = g.plan_align(src, targets[0][0])
+        self.assertTrue(plan.ok, plan.error)
+        self.assertEqual(set(plan.parts), {hole})
+        moved = resolve(g, hole, plan.parts[hole])
+        self.assertEqual(moved[0], (12, 12))
+        self.assertIn((18, 18), moved)
+        self.assertNotIn((10, 10), moved)
+
+    def test_shell_loop_is_not_a_hole_target(self):
+        g = TopologyGraph(TOL)
+        g.add_part(("parcel", 1, 0, 0), [(0, 0), (30, 0), (30, 30), (0, 30)], True)
+        g.add_part(("parcel", 1, 0, 1), [(10, 10), (20, 10), (20, 20), (10, 20)], True)
+        g.build()
+        hole = g.hit_test(15, 10, 0.2)[0]
+        self.assertEqual(g.targets(hole), [])
+
+
 class SnapTests(unittest.TestCase):
     def test_cluster_and_t_junction(self):
         g = TopologyGraph(0.01)

@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
-<!-- Machine-made translation for Align Edge. Not reviewed by a native speaker. -->
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="sv">
 <context>
 <name>AlignEdge</name>
@@ -29,6 +27,10 @@
 <translation>Klicka för att justera</translation>
 </message>
 <message>
+<source>Align Edge: {} feature(s) updated. Undo once on each layer before saving: {}</source>
+<translation>Justera kant: {} objekt har uppdaterats. Ångra en gång på varje lager innan du sparar: {}</translation>
+</message>
+<message>
 <source>Align Edge: {} feature(s) updated</source>
 <translation>Justera kant: {} objekt uppdaterades</translation>
 </message>
@@ -37,8 +39,8 @@
 <translation>({} brytpunkter, {})</translation>
 </message>
 <message>
-<source>No adjacent edge shares both end nodes — nothing to align.</source>
-<translation>Ingen intilliggande kant delar båda ändnoderna — inget att justera.</translation>
+<source>No adjacent edge shares both end nodes. Corners farther apart than the cluster tolerance are not the same node.</source>
+<translation>Ingen intilliggande kant delar båda ändnoderna. Hörn som ligger längre isär än klustertoleransen är inte samma nod.</translation>
 </message>
 <message>
 <source>max shift {}</source>
@@ -93,8 +95,8 @@
 <translation>Håll muspekaren över en kant för att förhandsvisa den och dess mål; klicka för att justera. Tab byter mål. Esc avbryter. Klicka på Justera kant igen för att lämna verktyget.</translation>
 </message>
 <message>
-<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off.</source>
-<translation>Håll muspekaren över en kant för att förhandsvisa den (heldragen) och den intilliggande kant den fäster mot (streckad); klicka för att justera. Fungerar på alla synliga linje- och polygonlager i redigeringsläge, plus konfigurerade referenser som bara är mål. Tab byter mål, Esc avbryter. Klicka på knappen igen (eller Esc när inget är markerat) för att stänga av verktyget.</translation>
+<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off. The button stays off until a line or polygon layer is being edited. A reference layer alone leaves it off.</source>
+<translation>Håll muspekaren över en kant för att förhandsvisa den (heldragen) och den intilliggande kant den fäster mot (streckad); klicka för att justera. Fungerar på alla synliga linje- och polygonlager i redigeringsläge, plus konfigurerade referenser som bara är mål. Tab byter mål, Esc avbryter. Klicka på knappen igen (eller Esc när inget är markerat) för att stänga av verktyget. Knappen är av tills ett linje- eller polygonlager redigeras. Ett referenslager ensamt lämnar den av.</translation>
 </message>
 <message>
 <source>Align Edge Settings</source>
@@ -163,6 +165,10 @@
 <message>
 <source>Auto (1 mm)</source>
 <translation>Auto (1 mm)</translation>
+</message>
+<message>
+<source>Vertices this close become one node for the whole project. A batch maximum shift does not pair corners farther apart than this.</source>
+<translation>Punkter på detta avstånd blir en nod för hela projektet. Den maximala batchförskjutningen parar inte hörn som ligger längre isär.</translation>
 </message>
 <message>
 <source>Cluster tolerance (map units, this project)</source>
@@ -265,8 +271,8 @@
 <translation>Inga kanter är redo att justeras.</translation>
 </message>
 <message>
-<source>No matching edges were found within the maximum shift.</source>
-<translation>Inga matchande kanter hittades inom den maximala förskjutningen.</translation>
+<source>No edge shares both end nodes with the reference layer within the cluster tolerance. Raising the maximum shift does not pair those corners.</source>
+<translation>Ingen kant delar båda ändnoderna med referenslagret inom klustertoleransen. Att höja den maximala förskjutningen parar inte de hörnen.</translation>
 </message>
 <message>
 <source>{} of {} edge(s) ready to align. Select a row to preview it on the map.</source>
@@ -287,6 +293,14 @@
 <message>
 <source>{} ({:.8g} map units)</source>
 <translation>{} ({:.8g} kartenheter)</translation>
+</message>
+<message>
+<source>{} edge(s) move farther than the maximum shift.</source>
+<translation>{} kant(er) flyttas längre än den maximala förskjutningen.</translation>
+</message>
+<message>
+<source>{} edge(s) leave the map view.</source>
+<translation>{} kant(er) lämnar kartvyn.</translation>
 </message>
 <message>
 <source>edges do not share two topology nodes</source>

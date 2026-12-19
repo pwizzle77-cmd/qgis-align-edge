@@ -6,6 +6,7 @@ from bisect import bisect_right
 import math
 
 from qgis.core import (
+    QgsCircularString,
     QgsCoordinateTransform,
     QgsGeometry,
     QgsLineString,
@@ -18,7 +19,7 @@ from qgis.core import (
     QgsWkbTypes,
 )
 
-from .graph_builder import finite
+from .graph_builder import finite, one_circular_arc
 from .i18n import tr
 from .topology_core import _proj
 
@@ -159,6 +160,51 @@ def _rebuild(fs, rings):
     return QgsGeometry(lines[0])
 
 
+def _cached_geometry(ctx, lid, fid):
+    entry = ctx.cache.entry(lid, fid) if ctx.cache is not None else None
+    return None if entry is None else entry.geometry
+
+
+def _whole_open_edge(plan, graph, lid, fid):
+    """The edge is the whole open feature, so copying one arc replaces nothing else."""
+    key = (lid, fid, 0, 0)
+    part = graph.parts.get(key)
+    if part is None or part.closed:
+        return False
+    if any(owner[:2] == (lid, fid) and owner != key for owner in graph.parts):
+        return False
+    return len(plan.src.pids) == len(part.coords)
+
+
+def _transferred_arc(source_geom, target_geom, source_layer, target_layer):
+    """Target arc XY in the source CRS, with the source arc's Z/M and direction."""
+    copied = QgsGeometry(target_geom)
+    if source_layer.crs() != target_layer.crs():
+        transform = QgsCoordinateTransform(target_layer.crs(), source_layer.crs(), QgsProject.instance())
+        if copied.transform(transform) != 0:
+            return None
+    source = list(source_geom.vertices())
+    target = list(copied.vertices())
+    if len(source) != 3 or len(target) != 3:
+        return None
+
+    def span(a, b):
+        return math.hypot(a.x() - b.x(), a.y() - b.y())
+
+    if span(target[0], source[2]) + span(target[2], source[0]) < span(target[0], source[0]) + span(target[2], source[2]):
+        target = [target[2], target[1], target[0]]
+    wkb = source_geom.wkbType()
+    has_z = QgsWkbTypes.hasZ(wkb)
+    has_m = QgsWkbTypes.hasM(wkb)
+    kind = (QgsWkbTypes.PointZM if has_m else QgsWkbTypes.PointZ) if has_z else (
+        QgsWkbTypes.PointM if has_m else QgsWkbTypes.Point)
+    arc = QgsCircularString()
+    arc.setPoints([QgsPoint(point.x(), point.y(), origin.z(), origin.m(), wkbType=kind)
+                   for origin, point in zip(source, target)])
+    geom = QgsGeometry(arc)
+    return None if geom.isNull() or geom.isEmpty() else geom
+
+
 def build_changes(plan, graph, ctx):
     """Compute new geometries. Returns {layer_id: [(fid, QgsGeometry)]}."""
     if not plan.ok:
@@ -168,20 +214,38 @@ def build_changes(plan, graph, ctx):
         entry = ctx.cache.entry(lid, fid) if ctx.cache is not None else None
         if entry is None or entry.version != fs.version:
             raise AlignFailed("source or target changed since the topology was built - try again")
+    arc_target = arc_layer = None
     for key in plan.tgt.owners:
         fs = ctx.features[key[:2]]
-        if fs.curved:
+        if not fs.curved:
+            continue
+        geom = _cached_geometry(ctx, key[0], key[1])
+        if not one_circular_arc(geom):
             raise AlignFailed("curved targets cannot be copied exactly; use a linear target")
+        if arc_target is None:
+            arc_target, arc_layer = geom, ctx.layers[key[0]]
     by_feature = defaultdict(dict)
     for key, items in plan.parts.items():
         by_feature[key[:2]][(key[2], key[3])] = items
 
     changes = defaultdict(list)
+    if arc_target is not None and any(
+            not (one_circular_arc(_cached_geometry(ctx, lid, fid)) and _whole_open_edge(plan, graph, lid, fid))
+            for lid, fid in by_feature):
+        raise AlignFailed("curved targets cannot be copied exactly; use a linear target")
     for (lid, fid), ring_items in by_feature.items():
         fs = ctx.features[(lid, fid)]
         layer = ctx.layers[lid]
         if fs.curved:
-            raise AlignFailed("{} has curved geometry".format(ctx.label((lid, fid))))
+            source_geom = _cached_geometry(ctx, lid, fid)
+            if one_circular_arc(source_geom) and arc_target is not None and _whole_open_edge(plan, graph, lid, fid):
+                new = _transferred_arc(source_geom, arc_target, layer, arc_layer)
+            else:
+                new = None
+            if new is None:
+                raise AlignFailed("{} has curved geometry".format(ctx.label((lid, fid))))
+            changes[lid].append((fid, new))
+            continue
         # compare with the cache (kept current by the layer's edit signals)
         # instead of reading the feature from the data provider
         entry = ctx.cache.entry(lid, fid) if ctx.cache is not None else None

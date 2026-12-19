@@ -30,6 +30,7 @@ class BatchAlignDialog(QDialog):
         self.canvas = iface.mapCanvas()
         self.settings = settings
         self.candidates = []
+        self._notes = {"over_shift": 0, "outside": 0}
         self.overlay = Overlay(self.canvas, settings)
         self.finished.connect(lambda _: self.overlay.remove())
         self.setWindowTitle(tr("Batch Align Edges"))
@@ -88,6 +89,7 @@ class BatchAlignDialog(QDialog):
 
     def _clear_results(self):
         self.candidates = []
+        self._notes = {"over_shift": 0, "outside": 0}
         self.table.setRowCount(0)
         self.overlay.clear_hover()
         self.apply_btn.setEnabled(False)
@@ -111,7 +113,7 @@ class BatchAlignDialog(QDialog):
     def _scan(self):
         self._clear_results()
         try:
-            candidates, skipped = scan(
+            candidates, skipped, self._notes = scan(
                 self.canvas, self.settings, self.base.currentData(), self.max_shift.value())
         except Exception as ex:
             self.status.setText(present(str(ex)))
@@ -143,8 +145,20 @@ class BatchAlignDialog(QDialog):
 
     def _review_status(self):
         if not self.candidates:
-            self.status.setText(tr("No edges are ready to align.") if self.table.rowCount() else
-                                tr("No matching edges were found within the maximum shift."))
+            if self.table.rowCount():
+                self.status.setText(tr("No edges are ready to align."))
+                return
+            parts = []
+            if self._notes.get("over_shift"):
+                parts.append(tr("{} edge(s) move farther than the maximum shift.").format(
+                    self._notes["over_shift"]))
+            if self._notes.get("outside"):
+                parts.append(tr("{} edge(s) leave the map view.").format(self._notes["outside"]))
+            if not parts:
+                parts.append(tr(
+                    "No edge shares both end nodes with the reference layer within the cluster tolerance. "
+                    "Raising the maximum shift does not pair those corners."))
+            self.status.setText(" ".join(parts))
             return
         selected = sum(self.table.cellWidget(row, 1).currentData() is not None
                        for row in range(len(self.candidates)))

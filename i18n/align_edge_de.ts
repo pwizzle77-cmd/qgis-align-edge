@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
-<!-- Machine-made translation for Align Edge. Not reviewed by a native speaker. -->
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="de">
 <context>
 <name>AlignEdge</name>
@@ -29,6 +27,10 @@
 <translation>Klicken zum Ausrichten</translation>
 </message>
 <message>
+<source>Align Edge: {} feature(s) updated. Undo once on each layer before saving: {}</source>
+<translation>Kante ausrichten: {} Objekt(e) aktualisiert. Machen Sie die Änderung vor dem Speichern einmal je Layer rückgängig: {}</translation>
+</message>
+<message>
 <source>Align Edge: {} feature(s) updated</source>
 <translation>Kante ausrichten: {} Objekt(e) aktualisiert</translation>
 </message>
@@ -37,8 +39,8 @@
 <translation>({} Stützpunkte, {})</translation>
 </message>
 <message>
-<source>No adjacent edge shares both end nodes — nothing to align.</source>
-<translation>Keine benachbarte Kante hat beide Endknoten gemeinsam — nichts auszurichten.</translation>
+<source>No adjacent edge shares both end nodes. Corners farther apart than the cluster tolerance are not the same node.</source>
+<translation>Keine benachbarte Kante teilt beide Endknoten. Ecken, die weiter auseinanderliegen als die Cluster-Toleranz, sind nicht derselbe Knoten.</translation>
 </message>
 <message>
 <source>max shift {}</source>
@@ -93,8 +95,8 @@
 <translation>Zeigen Sie auf eine Kante, um sie und ihr Ziel vorzuschauen; klicken Sie zum Ausrichten. Tab wechselt das Ziel. Esc bricht ab. Klicken Sie erneut auf Kante ausrichten, um das Werkzeug zu verlassen.</translation>
 </message>
 <message>
-<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off.</source>
-<translation>Zeigen Sie auf eine Kante, um sie (durchgezogen) und die benachbarte Kante, an die sie gefangen wird (gestrichelt), vorzuschauen; klicken Sie zum Ausrichten. Wirkt auf alle sichtbaren Linien- und Polygonlayer im Bearbeitungsmodus sowie auf konfigurierte Nur-Ziel-Referenzen. Tab wechselt das Ziel, Esc bricht ab. Klicken Sie die Schaltfläche erneut (oder Esc, wenn nichts hervorgehoben ist), um das Werkzeug auszuschalten.</translation>
+<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off. The button stays off until a line or polygon layer is being edited. A reference layer alone leaves it off.</source>
+<translation>Zeigen Sie auf eine Kante, um sie (durchgezogen) und die benachbarte Kante, an die sie gefangen wird (gestrichelt), vorzuschauen; klicken Sie zum Ausrichten. Wirkt auf alle sichtbaren Linien- und Polygonlayer im Bearbeitungsmodus sowie auf konfigurierte Nur-Ziel-Referenzen. Tab wechselt das Ziel, Esc bricht ab. Klicken Sie die Schaltfläche erneut (oder Esc, wenn nichts hervorgehoben ist), um das Werkzeug auszuschalten. Die Schaltfläche bleibt aus, bis ein Linien- oder Polygonlayer bearbeitet wird. Ein Referenz-Layer allein lässt sie aus.</translation>
 </message>
 <message>
 <source>Align Edge Settings</source>
@@ -163,6 +165,10 @@
 <message>
 <source>Auto (1 mm)</source>
 <translation>Automatisch (1 mm)</translation>
+</message>
+<message>
+<source>Vertices this close become one node for the whole project. A batch maximum shift does not pair corners farther apart than this.</source>
+<translation>Punkte in diesem Abstand werden für das ganze Projekt zu einem Knoten. Die maximale Stapelverschiebung paart keine Ecken, die weiter auseinanderliegen.</translation>
 </message>
 <message>
 <source>Cluster tolerance (map units, this project)</source>
@@ -265,8 +271,8 @@
 <translation>Keine Kante ist bereit zum Ausrichten.</translation>
 </message>
 <message>
-<source>No matching edges were found within the maximum shift.</source>
-<translation>Innerhalb der maximalen Verschiebung wurden keine passenden Kanten gefunden.</translation>
+<source>No edge shares both end nodes with the reference layer within the cluster tolerance. Raising the maximum shift does not pair those corners.</source>
+<translation>Keine Kante teilt beide Endknoten mit dem Referenz-Layer innerhalb der Cluster-Toleranz. Eine größere maximale Verschiebung paart diese Ecken nicht.</translation>
 </message>
 <message>
 <source>{} of {} edge(s) ready to align. Select a row to preview it on the map.</source>
@@ -287,6 +293,14 @@
 <message>
 <source>{} ({:.8g} map units)</source>
 <translation>{} ({:.8g} Karteneinheiten)</translation>
+</message>
+<message>
+<source>{} edge(s) move farther than the maximum shift.</source>
+<translation>{} Kante(n) bewegen sich weiter als die maximale Verschiebung.</translation>
+</message>
+<message>
+<source>{} edge(s) leave the map view.</source>
+<translation>{} Kante(n) verlassen die Kartenansicht.</translation>
 </message>
 <message>
 <source>edges do not share two topology nodes</source>

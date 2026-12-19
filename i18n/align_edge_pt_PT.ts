@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
-<!-- Machine-made translation for Align Edge. Not reviewed by a native speaker. -->
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="pt_PT">
 <context>
 <name>AlignEdge</name>
@@ -29,6 +27,10 @@
 <translation>Clique para alinhar</translation>
 </message>
 <message>
+<source>Align Edge: {} feature(s) updated. Undo once on each layer before saving: {}</source>
+<translation>Alinhar aresta: {} elemento(s) atualizado(s). Anule uma vez em cada camada antes de guardar: {}</translation>
+</message>
+<message>
 <source>Align Edge: {} feature(s) updated</source>
 <translation>Alinhar aresta: {} elemento(s) atualizado(s)</translation>
 </message>
@@ -37,8 +39,8 @@
 <translation>({} vértices, {})</translation>
 </message>
 <message>
-<source>No adjacent edge shares both end nodes — nothing to align.</source>
-<translation>Nenhuma aresta adjacente partilha os dois nós extremos — nada para alinhar.</translation>
+<source>No adjacent edge shares both end nodes. Corners farther apart than the cluster tolerance are not the same node.</source>
+<translation>Nenhuma aresta adjacente partilha os dois nós de extremidade. Cantos mais afastados do que a tolerância de agrupamento não são o mesmo nó.</translation>
 </message>
 <message>
 <source>max shift {}</source>
@@ -93,8 +95,8 @@
 <translation>Passe o cursor sobre uma aresta para a pré-visualizar e o seu destino; clique para alinhar. Tab muda o destino. Esc cancela. Clique outra vez em Alinhar aresta para sair da ferramenta.</translation>
 </message>
 <message>
-<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off.</source>
-<translation>Passe o cursor sobre uma aresta para a pré-visualizar (contínua) e a aresta adjacente à qual se vai ajustar (tracejada); clique para alinhar. Funciona em todas as camadas de linhas e polígonos visíveis em edição, mais as referências apenas de destino configuradas. Tab muda o destino, Esc cancela. Clique outra vez no botão (ou Esc sem nada realçado) para desligar a ferramenta.</translation>
+<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off. The button stays off until a line or polygon layer is being edited. A reference layer alone leaves it off.</source>
+<translation>Passe o cursor sobre uma aresta para a pré-visualizar (contínua) e a aresta adjacente à qual se vai ajustar (tracejada); clique para alinhar. Funciona em todas as camadas de linhas e polígonos visíveis em edição, mais as referências apenas de destino configuradas. Tab muda o destino, Esc cancela. Clique outra vez no botão (ou Esc sem nada realçado) para desligar a ferramenta. O botão fica desligado até uma camada de linhas ou polígonos estar em edição. Uma camada de referência sozinha deixa-o desligado.</translation>
 </message>
 <message>
 <source>Align Edge Settings</source>
@@ -163,6 +165,10 @@
 <message>
 <source>Auto (1 mm)</source>
 <translation>Automático (1 mm)</translation>
+</message>
+<message>
+<source>Vertices this close become one node for the whole project. A batch maximum shift does not pair corners farther apart than this.</source>
+<translation>Os vértices a esta distância passam a ser um nó em todo o projeto. O deslocamento máximo do lote não emparelha cantos mais afastados do que isto.</translation>
 </message>
 <message>
 <source>Cluster tolerance (map units, this project)</source>
@@ -265,8 +271,8 @@
 <translation>Nenhuma aresta está pronta para alinhar.</translation>
 </message>
 <message>
-<source>No matching edges were found within the maximum shift.</source>
-<translation>Não foram encontradas arestas correspondentes dentro do deslocamento máximo.</translation>
+<source>No edge shares both end nodes with the reference layer within the cluster tolerance. Raising the maximum shift does not pair those corners.</source>
+<translation>Nenhuma aresta partilha os dois nós de extremidade com a camada de referência dentro da tolerância de agrupamento. Aumentar o deslocamento máximo não emparelha esses cantos.</translation>
 </message>
 <message>
 <source>{} of {} edge(s) ready to align. Select a row to preview it on the map.</source>
@@ -287,6 +293,14 @@
 <message>
 <source>{} ({:.8g} map units)</source>
 <translation>{} ({:.8g} unidades do mapa)</translation>
+</message>
+<message>
+<source>{} edge(s) move farther than the maximum shift.</source>
+<translation>{} aresta(s) movem-se mais do que o deslocamento máximo.</translation>
+</message>
+<message>
+<source>{} edge(s) leave the map view.</source>
+<translation>{} aresta(s) saem da vista do mapa.</translation>
 </message>
 <message>
 <source>edges do not share two topology nodes</source>

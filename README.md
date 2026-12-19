@@ -18,7 +18,7 @@ line or polygon layer is in edit mode.
 
 ## Requirements
 
-- QGIS 3.28 or newer, including QGIS 4. Version 1.8.1 is required on QGIS 4.4; 1.8.0 does not load there.
+- QGIS 3.28 or newer, including QGIS 4. QGIS 4.4 needs 1.8.1 or newer; 1.8.0 does not load there.
 - Visible line or polygon layers in edit mode, with optional target-only reference layers
 
 ## Languages
@@ -60,7 +60,7 @@ Then restart QGIS.
 5. Press **Tab** or **Shift+Tab** to cycle through other edges that share the same two end nodes. **Esc** clears the highlight and cancels any waiting click.
 6. To turn the tool off, click the **Align Edge** button again or press **Esc** when nothing is highlighted. You go back to the tool you were using before (Pan if there was none).
 
-An edge is offered when both of its end nodes are shared with another edge. The dropdown on the toolbar button opens **Align Edge Settings** and **Batch Align Edges**.
+An edge is offered when both of its end nodes are shared with another edge. A hole is the exception: hover the hole and it closes onto a polygon sitting inside it. The outer boundary stays where it is. The dropdown on the toolbar button opens **Align Edge Settings** and **Batch Align Edges**.
 
 If the map is still drawing, the cursor turns busy and the click waits. It runs when the map is idle, on the topology for the view you settled on.
 
@@ -70,9 +70,9 @@ Pan and zoom to the area you want to edit, then open **Batch Align Edges…** fr
 Align Edge toolbar dropdown or **Vector → Align Edge**.
 
 1. Choose the **reference layer** that will stay fixed.
-2. Set the **maximum shift** in map units. It starts at the cluster tolerance, and you
-   can increase it to include wider gaps or overlaps. The topology still uses the cluster
-   tolerance from Settings to decide which endpoints share a node.
+2. Set the **maximum shift** in map units. It limits how far a matched edge may move.
+   It does not pair corners that are farther apart than the cluster tolerance.
+   An empty scan says which of those two limits applied.
 3. Click **Scan** to find pairs fully inside the map view. Select a row to see its source
    (solid) and target (dashed) on the map.
    A single valid target is preselected. For edges with several valid targets, choose
@@ -94,7 +94,7 @@ Open **Align Edge Settings** from the toolbar dropdown or from **Vector → Alig
 | Tooltip | Turn the hover description on or off |
 | Diagnostic log | Write `align_edge_debug.log` in the plugin folder. Off by default |
 | Hover / click tolerance | `0` follows the project snapping tolerance |
-| Cluster tolerance | `0` uses about 1 mm in the map units (1e-8 degrees). Saved with the project |
+| Cluster tolerance | `0` uses about 1 mm in the map units (1e-8 degrees). Saved with the project. Vertices this close become one node everywhere in the project. The batch maximum shift does not pair corners farther apart than this |
 | Max shift / edge length | Largest allowed shift, as a multiple of the shorter edge. `0` means no limit |
 | Max vertices in view | Refuses to build a topology that is too large for the current view. Zoom in, or raise the limit |
 | Participating layers | Choose Editable source / target, Reference (target only), or Excluded for each layer. References must be visible but need not be editable; they never move |
@@ -118,16 +118,22 @@ curve), or it meets the edge further away than the cluster tolerance, alignment 
 blocked with a message to align the node first. Target owners with conflicting
 coordinates are also rejected. Layers in different CRSs are transformed normally.
 
-The whole moving edge must be in view. A neighbour sharing an off-screen part is not
-loaded and would be left behind, so the preview asks you to zoom out instead.
+An edge may extend outside the map view. Neighbours of a feature that sticks out
+are loaded when they fit under the vertex limit, and the edge can then be aligned.
+If those neighbours would exceed the limit, the preview asks you to zoom out.
+Batch Align Edges still lists only edges that are fully inside the view. When a
+click edits more than one layer, undo once on each of those layers before saving.
 
 For Z/M-enabled source data, existing vertices and values outside the changed edge stay as
 they are. New vertices receive interpolated source Z/M values at the same relative
 distance along the source edge; target elevations/measures are not borrowed.
 Unknown source dimensions stay unknown, rather than becoming zero.
 
-Features containing arcs are not supported; they are rejected instead of writing
-a straight approximation. Straight features in curve layers are supported. Empty results and newly invalid polygons are rejected.
+One circular arc is copied onto another circular arc between the same two nodes,
+keeping the source direction and Z/M. Any other curve is rejected instead of writing
+a straight approximation. Straight features in curve layers are supported. A traced
+alignment path, a tolerance buffer, and parcel rubbersheet links are separate Esri
+tools and are not part of this one. Empty results and newly invalid polygons are rejected.
 Both source and target cache versions are checked before writing. If any write
 fails or raises an exception, this alignment is rolled back across its layers;
 earlier edits are retained. Each successfully edited layer still has its own

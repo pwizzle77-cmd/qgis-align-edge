@@ -42,7 +42,8 @@ class AlignEdgePlugin(object):
                "(dashed); click to align. Works on all visible line and polygon layers in "
                "edit mode, plus configured target-only references. Tab cycles targets, Esc "
                "cancels. Click the button again (or press Esc with nothing highlighted) to "
-               "turn it off.")))
+               "turn it off. The button stays off until a line or polygon layer is being edited. "
+               "A reference layer alone leaves it off.")))
         self.action.triggered.connect(self.activate_tool)
 
         self.sliver_action = QAction(QIcon(), tr("Batch Align Edges…"), mw)

@@ -150,7 +150,7 @@ class QgisIntegrationTests(unittest.TestCase):
         self.settings.references.add(base.id())
         edit = self.layer('edit', 'LINESTRING(0.005 0,5 1.5,10.005 0)')
         self.canvas.setLayers(self.layers)
-        candidates, skipped = scan(self.canvas, self.settings, base.id(), max_shift=0.6)
+        candidates, skipped, _notes = scan(self.canvas, self.settings, base.id(), max_shift=0.6)
         self.assertEqual(len(candidates), 1)
         self.assertEqual(skipped, [])
         candidate = candidates[0]
@@ -170,9 +170,11 @@ class QgisIntegrationTests(unittest.TestCase):
         edit = self.layer('edit', 'LINESTRING(0.005 0,5 1.05,10.005 0)')
         self.canvas.setLayers(self.layers)
         before = self.geometry(edit).asWkb()
-        candidates, skipped = scan(self.canvas, self.settings, base.id(), max_shift=0.01)
+        candidates, skipped, notes = scan(self.canvas, self.settings, base.id(), max_shift=0.01)
         self.assertEqual(candidates, [])
         self.assertEqual(skipped, [])
+        self.assertEqual(notes["over_shift"], 1)
+        self.assertEqual(notes["outside"], 0)
         self.assertEqual(self.geometry(edit).asWkb(), before)
 
     def test_batch_align_keeps_an_editable_reference_fixed(self):
@@ -180,7 +182,7 @@ class QgisIntegrationTests(unittest.TestCase):
         base = self.layer('base', 'LINESTRING(0 0,5 1,10 0)')
         edit = self.layer('edit', 'LINESTRING(0.005 0,5 1.05,10.005 0)')
         self.canvas.setLayers(self.layers)
-        candidates, _skipped = scan(self.canvas, self.settings, base.id(), max_shift=0.1)
+        candidates, _skipped, _notes = scan(self.canvas, self.settings, base.id(), max_shift=0.1)
         self.assertEqual(len(candidates), 1)
         candidate = candidates[0]
         self.assertEqual({key[0] for key in candidate.source.owners}, {edit.id()})
@@ -198,8 +200,10 @@ class QgisIntegrationTests(unittest.TestCase):
         base = self.layer('base', f'LINESTRING({right - 5} 0,{right} 1,{right + 1} 0)')
         self.layer('edit', f'LINESTRING({right - 5} 0,{right} 1.05,{right + 1} 0)')
         self.canvas.setLayers(self.layers)
-        candidates, skipped = scan(self.canvas, self.settings, base.id(), max_shift=0.1)
+        candidates, skipped, notes = scan(self.canvas, self.settings, base.id(), max_shift=0.1)
         self.assertEqual((candidates, skipped), ([], []))
+        self.assertEqual(notes["outside"], 1)
+        self.assertEqual(notes["over_shift"], 0)
 
     def test_run_batch_replans_the_second_edge_on_the_same_feature(self):
         from align_edge.sliver_align import run_batch, scan
@@ -211,7 +215,7 @@ class QgisIntegrationTests(unittest.TestCase):
                           'MULTILINESTRING((0.005 0,5 1.05,10.005 0),(100.005 0,105 1.05,110.005 0))',
                           'MultiLineString')
         self.canvas.setLayers(self.layers)
-        candidates, skipped = scan(self.canvas, self.settings, base.id(), max_shift=0.1)
+        candidates, skipped, _notes = scan(self.canvas, self.settings, base.id(), max_shift=0.1)
         self.assertEqual(skipped, [])
         self.assertEqual(len(candidates), 2)
         reviewed = [(candidate, candidate.targets[0]) for candidate in candidates]
@@ -256,7 +260,7 @@ class QgisIntegrationTests(unittest.TestCase):
         base = self.layer('base', 'LINESTRING(0 0,5 1,10 0)')
         edit = self.layer('edit', 'LINESTRING(0 0,5 1.05,10 0)')
         self.canvas.setLayers(self.layers)
-        candidates, _ = scan(self.canvas, self.settings, base.id(), max_shift=0.2)
+        candidates, _skipped, _notes = scan(self.canvas, self.settings, base.id(), max_shift=0.2)
         candidate = candidates[0]
         before = self.geometry(edit).asWkb()
         fid = next(base.getFeatures()).id()
@@ -333,20 +337,37 @@ class QgisIntegrationTests(unittest.TestCase):
         self.assertEqual([(v.x(), v.y(), v.z()) for v in new.vertices()][:3], [(-5, 0, 0), (-5, 0, 9), (0, 0, 9)])
 
     def test_edge_running_out_of_the_loaded_area_is_blocked(self):
-        """A neighbour sharing the off-screen part isn't loaded and would be left behind."""
-        source = self.layer('long', 'POLYGON((0 0,0 200,-50 200,-50 0,0 0))', 'Polygon')
+        """An off-screen neighbour is loaded, so the long edge splits at that corner."""
+        self.layer('long', 'POLYGON((0 0,0 200,-50 200,-50 0,0 0))', 'Polygon')
         self.layer('neighbour', 'POLYGON((0 100,0 150,20 150,20 100,0 100))', 'Polygon')
         self.layer('target', 'LINESTRING(0 0,1 90,0 200)')
-        graph, ctx = self.graph()
+        graph, _ctx = self.graph()
         src = graph.hit_test(0, 20, 0.1)[0]
-        tgt = graph.targets(src)[0][0]
-        plan = graph.plan_align(src, tgt)
+        self.assertIsNone(graph.extent)
+        self.assertEqual(graph.targets(src), [])
+
+    def test_outside_neighbour_stays_blocked_when_it_does_not_fit(self):
+        self.settings.set('max_vertices', 8)
+        self.layer('long', 'POLYGON((0 0,0 200,-50 200,-50 0,0 0))', 'Polygon')
+        self.layer('neighbour', 'POLYGON((0 100,0 150,20 150,20 100,0 100))', 'Polygon')
+        self.layer('target', 'LINESTRING(0 0,1 90,0 200)')
+        graph, _ctx = self.graph()
+        src = graph.hit_test(0, 20, 0.1)[0]
+        plan = graph.plan_align(src, graph.targets(src)[0][0])
         self.assertFalse(plan.ok)
         self.assertIn('zoom out', plan.error)
-        self.canvas.setExtent(QgsRectangle(-300, -100, 300, 300))
+
+    def test_long_edge_with_no_outside_neighbour_aligns(self):
+        source = self.layer('long', 'LINESTRING(0 0,0 30,0 80)')
+        self.layer('target', 'LINESTRING(0 0,1 40,0 80)')
         graph, ctx = self.graph()
-        src = graph.hit_test(0, 20, 0.1)[0]
-        self.assertEqual(graph.targets(src), [])            # the neighbour's corner is now a node
+        src = graph.hit_test(0, 10, 0.1)[0]
+        self.assertIsNone(graph.extent)
+        plan = graph.plan_align(src, graph.targets(src)[0][0])
+        self.assertTrue(plan.ok, plan.error)
+        from align_edge.edge_writer import build_changes
+        new = build_changes(plan, graph, ctx)[source.id()][0][1]
+        self.assertIn((1.0, 40.0), {(v.x(), v.y()) for v in new.vertices()})
 
     def test_ring_keeps_its_starting_vertex(self):
         from align_edge.edge_writer import build_changes
@@ -590,6 +611,44 @@ class QgisIntegrationTests(unittest.TestCase):
         for a, b in zip(result.vertices(), expected.vertices()):
             self.assertAlmostEqual(a.x(), b.x(), places=9)
             self.assertAlmostEqual(a.y(), b.y(), places=9)
+
+    def test_hole_closes_onto_the_polygon_inside_it(self):
+        from align_edge.edge_writer import build_changes
+        source = self.layer('parcel',
+                            'POLYGON((0 0, 30 0, 30 30, 0 30, 0 0),(10 10, 20 10, 20 20, 10 20, 10 10))',
+                            'Polygon')
+        self.layer('island', 'POLYGON((12 12, 18 12, 18 18, 12 18, 12 12))', 'Polygon')
+        graph, ctx = self.graph()
+        src = next(edge.id for edge in graph.edges if any(key[3] > 0 for key in edge.owners))
+        plan = graph.plan_align(src, graph.targets(src)[0][0])
+        self.assertTrue(plan.ok, plan.error)
+        new = build_changes(plan, graph, ctx)[source.id()][0][1]
+        rings = new.asPolygon()
+        self.assertEqual(len(rings), 2)
+        shell = {(point.x(), point.y()) for point in rings[0]}
+        hole = {(point.x(), point.y()) for point in rings[1]}
+        self.assertIn((0.0, 0.0), shell)
+        self.assertIn((30.0, 30.0), shell)
+        self.assertIn((12.0, 12.0), hole)
+        self.assertIn((18.0, 18.0), hole)
+        self.assertNotIn((10.0, 10.0), hole)
+
+    def test_one_circular_arc_is_copied_onto_another(self):
+        from align_edge.edge_writer import build_changes
+        source = self.layer('source', 'CIRCULARSTRING Z(0 0 1, 5 -1 2, 10 0 4)', 'CircularStringZ')
+        target = self.layer('target', 'CIRCULARSTRING(10 0, 5 2, 0 0)', 'CircularString', False)
+        self.settings.references.add(target.id())
+        graph, ctx = self.graph()
+        result = build_changes(self.plan(graph, source, target), graph, ctx)[source.id()][0][1]
+        self.assertEqual(QgsWkbTypes.flatType(result.wkbType()), QgsWkbTypes.CircularString)
+        points = list(result.vertices())
+        self.assertEqual(len(points), 3)
+        self.assertAlmostEqual(points[0].x(), 0)
+        self.assertAlmostEqual(points[0].z(), 1)
+        self.assertAlmostEqual(points[1].y(), 2)
+        self.assertAlmostEqual(points[1].z(), 2)
+        self.assertAlmostEqual(points[2].x(), 10)
+        self.assertAlmostEqual(points[2].z(), 4)
 
     def test_curved_target_is_rejected_rather_than_written_as_a_straight_approximation(self):
         from align_edge.edge_writer import AlignFailed, build_changes

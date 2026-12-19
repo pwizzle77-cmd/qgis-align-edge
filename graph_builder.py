@@ -190,7 +190,8 @@ class _LayerCache(object):
 class FeatureCache(object):
     """Cached geometries of the participating layers, kept current by signals.
 
-    All methods run on the main thread. Only read() touches data providers.
+    All methods run on the main thread. read() fills the view cache.
+    snapshot() may read features that touch an edge sticking out of the view.
     """
 
     def __init__(self, canvas, settings, on_change):
@@ -384,31 +385,88 @@ class FeatureCache(object):
 
     # ---------------------------------------------------------- snapshot
     def snapshot(self, cluster_tol):
-        """Plain-Python input for the graph: features touching the view."""
+        """Plain-Python input for the graph: features touching the view.
+
+        A feature that sticks out of the view also pulls in features that meet
+        it outside the view, when they fit under the vertex limit. The view
+        check is then dropped, because those neighbours are loaded and will move too.
+        """
         view = self.view_rect()
-        vx0, vy0, vx1, vy1 = view.xMinimum(), view.yMinimum(), view.xMaximum(), view.yMaximum()
         ctx = GraphContext(self._dest, self)
         snap = Snapshot(ctx, cluster_tol)
-        snap.extent = (vx0, vy0, vx1, vy1)
+        snap.extent = (view.xMinimum(), view.yMinimum(), view.xMaximum(), view.yMaximum())
         max_v = self.settings.get("max_vertices")
         references = self.settings.reference_layer_ids()
+        chosen = []
+        strips = []
         count = 0
         for lc in self.layers.values():
             ctx.layers[lc.lid] = lc.layer
             for fid, e in lc.entries.items():
-                x0, y0, x1, y1 = e.bbox
-                if x1 < vx0 or x0 > vx1 or y1 < vy0 or y0 > vy1:
+                if not _hits(e.bbox, view):
                     continue
                 count += e.nverts
                 if count > max_v:
                     raise BuildError("More than {:,} vertices in view - zoom in "
                                      "(limit is in Align Edge settings).".format(max_v))
-                ctx.features[(lc.lid, fid)] = e.struct
-                for pi, rings in enumerate(e.map_parts):
-                    for ri, coords in enumerate(rings):
-                        snap.parts.append(((lc.lid, fid, pi, ri), coords, lc.polygon,
-                                           e.struct.curved or lc.lid in references or not lc.layer.isEditable()))
+                chosen.append((lc, fid, e))
+                if not _inside(e.bbox, view):
+                    strips.extend(_outside_strips(e.bbox, view))
+        if strips and self._owners_loaded(strips, max_v - count):
+            have = {(lc.lid, fid) for lc, fid, _e in chosen}
+            extras = []
+            extra_n = 0
+            for lc in self.layers.values():
+                for fid, e in lc.entries.items():
+                    if (lc.lid, fid) in have or not any(_hits(e.bbox, strip) for strip in strips):
+                        continue
+                    extra_n += e.nverts
+                    extras.append((lc, fid, e))
+            if extra_n <= max_v - count:
+                chosen.extend(extras)
+                snap.extent = None
+        for lc, fid, e in chosen:
+            ctx.features[(lc.lid, fid)] = e.struct
+            for pi, rings in enumerate(e.map_parts):
+                for ri, coords in enumerate(rings):
+                    snap.parts.append(((lc.lid, fid, pi, ri), coords, lc.polygon,
+                                       (e.struct.curved and not one_circular_arc(e.geometry))
+                                       or lc.lid in references or not lc.layer.isEditable()))
         return snap
+
+    def _owners_loaded(self, rects, room):
+        """Cache features that intersect any rect. False adds nothing and means they do not fit."""
+        pending = []
+        seen = set()
+        extra = 0
+        for rect in rects:
+            for lc in self.layers.values():
+                try:
+                    query = rect if lc.identity else lc.xf.transformBoundingBox(rect, reverse_transform())
+                except Exception:
+                    return False
+                req = QgsFeatureRequest()
+                req.setFilterRect(query)
+                it = lc.layer.getFeatures(req)
+                try:
+                    feature = QgsFeature()
+                    while it.nextFeature(feature):
+                        fid = feature.id()
+                        if fid in lc.entries or (lc.lid, fid) in seen:
+                            continue
+                        entry = lc.make_entry(fid, feature.geometry(), QgsFeature(feature), self._bump())
+                        if entry is None:
+                            continue
+                        extra += entry.nverts
+                        if extra > room:
+                            return False
+                        seen.add((lc.lid, fid))
+                        pending.append((lc, fid, entry))
+                finally:
+                    it.close()
+        for lc, fid, entry in pending:
+            lc.entries[fid] = entry
+        return True
 
     def entry(self, lid, fid):
         lc = self.layers.get(lid)
@@ -473,6 +531,44 @@ def graph_for_snapshot(snap):
     for key, coords, closed, locked in snap.parts:
         graph.add_part(key, coords, closed, locked)
     return graph
+
+
+def one_circular_arc(geometry):
+    """True for one circular arc, the three points start, midpoint and end."""
+    if geometry is None or geometry.isNull() or geometry.isEmpty():
+        return False
+    curve = geometry.constGet()
+    if curve is None:
+        return False
+    return (QgsWkbTypes.flatType(curve.wkbType()) == QgsWkbTypes.CircularString
+            and curve.numPoints() == 3)
+
+
+def _outside_strips(box, view):
+    """Parts of a feature bbox that lie outside the view, including the corners."""
+    x0, y0, x1, y1 = box
+    vx0, vy0, vx1, vy1 = view.xMinimum(), view.yMinimum(), view.xMaximum(), view.yMaximum()
+    strips = []
+    if x0 < vx0:
+        strips.append(QgsRectangle(x0, y0, min(x1, vx0), y1))
+    if x1 > vx1:
+        strips.append(QgsRectangle(max(x0, vx1), y0, x1, y1))
+    if y0 < vy0:
+        strips.append(QgsRectangle(x0, y0, x1, min(y1, vy0)))
+    if y1 > vy1:
+        strips.append(QgsRectangle(x0, max(y0, vy1), x1, y1))
+    return [strip for strip in strips if strip.width() > 0 and strip.height() > 0]
+
+
+def _hits(box, rect):
+    x0, y0, x1, y1 = box
+    return x1 >= rect.xMinimum() and x0 <= rect.xMaximum() and y1 >= rect.yMinimum() and y0 <= rect.yMaximum()
+
+
+def _inside(box, rect):
+    x0, y0, x1, y1 = box
+    return (x0 >= rect.xMinimum() and x1 <= rect.xMaximum()
+            and y0 >= rect.yMinimum() and y1 <= rect.yMaximum())
 
 
 def build_from_snapshot(snap, cancel=None):

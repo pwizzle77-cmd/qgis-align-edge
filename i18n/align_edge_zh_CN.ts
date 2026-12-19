@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
-<!-- Machine-made translation for Align Edge. Not reviewed by a native speaker. -->
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="zh_CN">
 <context>
 <name>AlignEdge</name>
@@ -29,6 +27,10 @@
 <translation>单击以对齐</translation>
 </message>
 <message>
+<source>Align Edge: {} feature(s) updated. Undo once on each layer before saving: {}</source>
+<translation>对齐边：已更新 {} 个要素。保存前在每个图层上各撤销一次：{}</translation>
+</message>
+<message>
 <source>Align Edge: {} feature(s) updated</source>
 <translation>对齐边：已更新 {} 个要素</translation>
 </message>
@@ -37,8 +39,8 @@
 <translation>（{} 个顶点，{}）</translation>
 </message>
 <message>
-<source>No adjacent edge shares both end nodes — nothing to align.</source>
-<translation>没有相邻边同时共用两个端点——无可对齐的内容。</translation>
+<source>No adjacent edge shares both end nodes. Corners farther apart than the cluster tolerance are not the same node.</source>
+<translation>没有相邻边同时共用两个端节点。间距大于聚合容差的角点不是同一个节点。</translation>
 </message>
 <message>
 <source>max shift {}</source>
@@ -93,8 +95,8 @@
 <translation>悬停在边上可预览该边及其目标；单击即可对齐。Tab 切换目标。Esc 取消。再次单击“对齐边”可退出工具。</translation>
 </message>
 <message>
-<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off.</source>
-<translation>将鼠标悬停在边上可预览该边（实线）以及它将捕捉到的相邻边（虚线）；单击即可对齐。适用于所有处于编辑状态的可见线和面图层，以及已配置的仅作目标的参考图层。Tab 切换目标，Esc 取消。再次单击按钮（或在没有高亮时按 Esc）可关闭工具。</translation>
+<source>Hover an edge to preview it (solid) and the adjacent edge it will snap to (dashed); click to align. Works on all visible line and polygon layers in edit mode, plus configured target-only references. Tab cycles targets, Esc cancels. Click the button again (or press Esc with nothing highlighted) to turn it off. The button stays off until a line or polygon layer is being edited. A reference layer alone leaves it off.</source>
+<translation>将鼠标悬停在边上可预览该边（实线）以及它将捕捉到的相邻边（虚线）；单击即可对齐。适用于所有处于编辑状态的可见线和面图层，以及已配置的仅作目标的参考图层。Tab 切换目标，Esc 取消。再次单击按钮（或在没有高亮时按 Esc）可关闭工具。 在有线或面图层进入编辑之前，按钮保持关闭。仅有参考图层时按钮仍关闭。</translation>
 </message>
 <message>
 <source>Align Edge Settings</source>
@@ -163,6 +165,10 @@
 <message>
 <source>Auto (1 mm)</source>
 <translation>自动（1 mm）</translation>
+</message>
+<message>
+<source>Vertices this close become one node for the whole project. A batch maximum shift does not pair corners farther apart than this.</source>
+<translation>在此距离内的顶点在整个工程中成为同一个节点。批量最大偏移不会配对比这更远的角点。</translation>
 </message>
 <message>
 <source>Cluster tolerance (map units, this project)</source>
@@ -265,8 +271,8 @@
 <translation>没有可对齐的边。</translation>
 </message>
 <message>
-<source>No matching edges were found within the maximum shift.</source>
-<translation>在最大位移范围内未找到匹配的边。</translation>
+<source>No edge shares both end nodes with the reference layer within the cluster tolerance. Raising the maximum shift does not pair those corners.</source>
+<translation>没有边在聚合容差内与参考图层共用两个端节点。提高最大偏移不会配对那些角点。</translation>
 </message>
 <message>
 <source>{} of {} edge(s) ready to align. Select a row to preview it on the map.</source>
@@ -287,6 +293,14 @@
 <message>
 <source>{} ({:.8g} map units)</source>
 <translation>{}（{:.8g} 地图单位）</translation>
+</message>
+<message>
+<source>{} edge(s) move farther than the maximum shift.</source>
+<translation>{} 条边的移动超过最大偏移。</translation>
+</message>
+<message>
+<source>{} edge(s) leave the map view.</source>
+<translation>{} 条边超出地图视图。</translation>
 </message>
 <message>
 <source>edges do not share two topology nodes</source>

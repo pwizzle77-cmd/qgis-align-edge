@@ -83,6 +83,9 @@ class SettingsDialog(QDialog):
         self.cluster.setSpecialValueText(tr("Auto (1 mm)"))
         self.cluster.setClearValue(0)
         self.cluster.setValue(s.get("cluster_tolerance"))
+        self.cluster.setToolTip(tr(
+            "Vertices this close become one node for the whole project. "
+            "A batch maximum shift does not pair corners farther apart than this."))
         f2.addRow(tr("Cluster tolerance (map units, this project)"), self.cluster)
         self.nearby = QgsDoubleSpinBox()
         self.nearby.setDecimals(2)
